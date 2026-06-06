@@ -1,0 +1,1991 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>جيبك - مدير الميزانية</title>
+    
+    <!-- إعدادات الـ PWA -->
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#00E676">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="application-name" content="جيبك">
+    
+    <!-- إعدادات iOS -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="جيبك">
+    <!-- الأيقونات لـ iOS هيتم توليدها برمجياً بالـ Canvas وتركيبها فوراً -->
+    
+    <!-- الخطوط -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <!-- الأيقونات -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: ['class', '[data-theme="dark"]'],
+            theme: {
+                extend: {
+                    colors: {
+                        bg: 'var(--bg-color)',
+                        surface: 'var(--surface-color)',
+                        primary: 'var(--primary-color)',
+                        accent: 'var(--accent-color)',
+                        secondary: 'var(--secondary-color)',
+                        textMain: 'var(--text-main)',
+                        textMuted: 'var(--text-muted)'
+                    },
+                    spacing: { '8px': '8px', '16px': '16px', '24px': '24px', '32px': '32px', '48px': '48px' },
+                    borderRadius: { 'large': 'var(--border-radius-large)', 'btn': 'var(--border-radius-btn)' }
+                }
+            }
+        }
+    </script>
+
+    
+    <!-- تم حذف استدعاء html2canvas المباشر لعمل Lazy Load لاحقاً -->
+
+    <style>
+        :root {
+            --bg-color: #0F111A; --surface-color: #1C1F2E; --primary-color: #00E676;
+            --accent-color: #FF4B4B; --secondary-color: #6C63FF; --text-main: #FFFFFF;
+            --text-muted: #9CA3AF; --border-radius-large: 24px; --border-radius-btn: 16px;
+            --shadow-glow: 0 8px 32px rgba(0, 230, 118, 0.15);
+        }
+        [data-theme="light"] {
+            --bg-color: #F8F9FA; --surface-color: #FFFFFF; --primary-color: #00C853; 
+            --accent-color: #E53935; --secondary-color: #5E35B1; --text-main: #1F2937;
+            --text-muted: #6B7280; --shadow-glow: 0 8px 32px rgba(0, 200, 83, 0.2);
+        }
+
+        * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+        body, html { margin: 0; padding: 0; width: 100vw; height: 100dvh; overflow: hidden; background-color: var(--bg-color); color: var(--text-main); font-family: 'Tajawal', sans-serif; font-size: 14px; transition: background-color 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+        h1, h2, h3, .number-font { font-family: 'Almarai', sans-serif; }
+
+        .app-view { height: calc(100dvh - 70px - env(safe-area-inset-bottom, 0px)); overflow-y: auto; overflow-x: hidden; padding: 16px; padding-bottom: calc(48px + env(safe-area-inset-bottom, 0px)); }
+        .app-view::-webkit-scrollbar { display: none; }
+
+        .bottom-nav { position: fixed; bottom: 0; left: 0; width: 100%; height: calc(70px + env(safe-area-inset-bottom, 0px)); background-color: var(--surface-color); padding-bottom: env(safe-area-inset-bottom, 0px); display: flex; justify-content: space-around; align-items: center; border-top: 1px solid rgba(255, 255, 255, 0.05); z-index: 1000; box-shadow: 0 -4px 20px rgba(0,0,0,0.1); }
+        .nav-item { display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 1; height: 64px; color: var(--text-muted); transition: all 0.3s; cursor: pointer; padding: 0 2px; text-align: center; }
+        .nav-item.active { color: var(--primary-color); transform: translateY(-4px); }
+        .nav-item i { font-size: 18px; margin-bottom: 4px; transition: transform 0.3s; }
+        .nav-item.active i { transform: scale(1.2); text-shadow: 0 0 10px rgba(0, 230, 118, 0.5); }
+        .nav-item span { font-size: 10px; font-weight: 700; line-height: 1.2; }
+
+        .card { background-color: var(--surface-color); border-radius: var(--border-radius-large); padding: 24px; box-shadow: 0 4px 16px rgba(0,0,0,0.05); margin-bottom: 16px; border: 1px solid rgba(255,255,255,0.02); }
+        [data-theme="light"] .card { border: 1px solid rgba(0,0,0,0.05); }
+        .balance-card { background: linear-gradient(145deg, var(--surface-color), rgba(28, 31, 46, 0.8)); box-shadow: var(--shadow-glow); }
+
+        .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; min-width: 48px; border-radius: var(--border-radius-btn); font-weight: 700; transition: all 0.2s; cursor: pointer; border: none; padding: 0 16px; user-select: none; }
+        .btn:active { transform: scale(0.95); }
+        .btn-primary { background-color: var(--primary-color); color: #0F111A; }
+        .btn-accent { background-color: var(--accent-color); color: #fff; }
+        .btn-secondary { background-color: var(--secondary-color); color: #fff; }
+        .btn-surface { background-color: rgba(255,255,255,0.05); color: var(--text-main); }
+        [data-theme="light"] .btn-surface { background-color: rgba(0,0,0,0.05); }
+
+        #splash { position: fixed; top: 0; left: 0; width: 100vw; height: 100dvh; background-color: var(--bg-color); z-index: 9999; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+        .loader-bar { width: 200px; height: 6px; background-color: var(--surface-color); border-radius: 8px; overflow: hidden; margin-top: 32px; }
+        .loader-fill { height: 100%; width: 0%; background-color: var(--primary-color); box-shadow: 0 0 10px var(--primary-color); }
+
+        /* الفواتير */
+        .receipt { background-color: #fff; color: #1F2937; padding: 24px; border-radius: 8px; position: relative; font-family: 'Almarai', monospace; box-shadow: 0 10px 30px rgba(0,0,0,0.2); margin-top: 16px; }
+        .receipt::before { content: ""; position: absolute; top: -6px; left: 0; right: 0; height: 6px; background-size: 12px 12px; background-image: radial-gradient(circle at 6px 0, transparent 6px, #fff 7px); }
+        .receipt-item { display: flex; justify-content: space-between; border-bottom: 1px dashed #ccc; padding: 8px 0; cursor: pointer; transition: background 0.2s; }
+        .receipt-item:hover { background-color: rgba(0,0,0,0.02); }
+        .receipt-total { display: flex; justify-content: space-between; font-weight: 800; font-size: 18px; padding-top: 16px; border-top: 2px dashed #333; margin-top: 8px;}
+
+        .swal-custom-popup { background-color: var(--surface-color) !important; color: var(--text-main) !important; border-radius: var(--border-radius-large) !important; }
+        .swal-custom-title { color: var(--text-main) !important; font-family: 'Almarai', sans-serif; }
+        .swal-custom-input { background-color: var(--bg-color) !important; color: var(--text-main) !important; border: 1px solid rgba(255,255,255,0.1) !important; border-radius: var(--border-radius-btn) !important; font-family: 'Almarai', sans-serif !important; }
+        
+        .list-item-report { background: var(--surface-color); margin-bottom: 8px; border-radius: var(--border-radius-btn); padding: 16px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; border: 1px solid rgba(255,255,255,0.02); transition: all 0.2s;}
+        .list-item-report:active { transform: scale(0.98); background: rgba(255,255,255,0.05); }
+        .grid-reports { display: grid; grid-template-columns: repeat(auto-fill, minmax(75px, 1fr)); gap: 12px; }
+        .grid-item-report { background: var(--surface-color); aspect-ratio: 1; border-radius: var(--border-radius-btn); display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; cursor: pointer; border: 1px solid rgba(255,255,255,0.05); transition: all 0.2s; padding: 8px; position: relative; overflow: hidden;}
+        .grid-item-report:active { transform: scale(0.95); background: rgba(255,255,255,0.1); }
+        .pred-slider { display: flex; flex-direction: column; overflow-y: auto; overflow-x: hidden; max-height: 380px; scroll-snap-type: y mandatory; gap: 12px; padding-right: 4px; padding-bottom: 8px; scrollbar-width: none; }
+        .pred-slider::-webkit-scrollbar { display: none; }
+        .pred-card { flex: 0 0 auto; width: 100%; scroll-snap-align: start; background: linear-gradient(145deg, var(--bg-color), rgba(28, 31, 46, 0.5)); border: 1px solid rgba(255,255,255,0.05); padding: 16px; border-radius: var(--border-radius-btn); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+
+        /* بصمة جيبك (Onboarding) */
+        #onboarding-overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100dvh; background-color: var(--bg-color); z-index: 5000; display: none; overflow-y: auto; overflow-x: hidden; padding: 24px; }
+        .ob-step { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; opacity: 0; visibility: hidden; padding: 24px; text-align: center; transition: all 0.4s ease; }
+        .ob-step.active { opacity: 1; visibility: visible; position: relative; }
+        .lifestyle-card { background: var(--surface-color); border: 2px solid rgba(255,255,255,0.05); border-radius: var(--border-radius-btn); padding: 16px; cursor: pointer; transition: all 0.3s; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; user-select: none; -webkit-tap-highlight-color: transparent;}
+        .lifestyle-card.selected { border-color: var(--primary-color); background: rgba(0, 230, 118, 0.1); transform: scale(1.05); box-shadow: var(--shadow-glow); }
+        .lifestyle-card i { font-size: 24px; color: var(--text-muted); transition: all 0.3s; }
+        .lifestyle-card.selected i { color: var(--primary-color); text-shadow: 0 0 10px rgba(0,230,118,0.5); }
+        .ob-progress-container { width: 100%; height: 4px; background: rgba(255,255,255,0.1); position: fixed; top: 0; left: 0; z-index: 5001; display: none;}
+        .ob-progress-bar { height: 100%; background: var(--primary-color); width: 0%; transition: width 0.3s ease; box-shadow: 0 0 10px var(--primary-color); }
+
+        /* شعلة السيطرة (The Control Flame) */
+        .flame-icon { transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+        .flame-lvl-1 { color: #FFA726; text-shadow: 0 0 10px rgba(255,167,38,0.4); }
+        .flame-lvl-2 { color: #29B6F6; text-shadow: 0 0 15px rgba(41,182,246,0.6); }
+        .flame-lvl-3 { color: #FFD700; text-shadow: 0 0 20px rgba(255,215,0,0.8); animation: pulse-glow 1.5s infinite alternate; }
+        @keyframes pulse-glow { from { transform: scale(1); } to { transform: scale(1.15); } }
+        
+        .bottom-sheet { position: fixed; bottom: -100%; left: 0; width: 100%; background: var(--surface-color); border-radius: 24px 24px 0 0; z-index: 6000; transition: bottom 0.4s cubic-bezier(0.4, 0, 0.2, 1); padding: 24px; padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -10px 40px rgba(0,0,0,0.5); }
+        .bottom-sheet.open { bottom: 0; }
+        .sheet-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 5999; display: none; opacity: 0; transition: opacity 0.3s; }
+        .sheet-overlay.open { display: block; opacity: 1; }
+    </style>
+</head>
+<body>
+
+    <!-- Splash -->
+    <div id="splash">
+        <div class="text-center">
+            <i class="fa-solid fa-wallet text-primary text-6xl mb-4" style="text-shadow: 0 0 20px rgba(0,230,118,0.5);"></i>
+            <h1 class="text-4xl font-extrabold text-white mb-2 tracking-wider">جيبك</h1>
+            <p class="text-textMuted text-lg">مسيطر على فلوسك</p>
+        </div>
+        <div class="loader-bar"><div id="loader-fill" class="loader-fill"></div></div>
+    </div>
+
+    <!-- Smart Onboarding (بصمة جيبك) -->
+    <div class="ob-progress-container" id="ob-progress-container"><div class="ob-progress-bar" id="ob-progress-bar"></div></div>
+    <div id="onboarding-overlay">
+        <!-- الخطوة الأولى: ترحيب -->
+        <div class="ob-step active" id="ob-step-1">
+            <i class="fa-solid fa-hand-wave text-5xl text-primary mb-6" style="animation: bounce 2s infinite;"></i>
+            <h1 class="text-3xl font-extrabold mb-4">يا هلا بالباشا!</h1>
+            <p class="text-textMuted mb-8 text-lg">عشان نظبطلك دنيتك والمحفظة تمشي على مقاسك بالظبط، محتاجين بس دقيقة دردشة سريعة.</p>
+            <button onclick="nextObStep(1)" class="btn btn-primary w-full text-lg shadow-lg shadow-primary/20 !min-h-[56px]">دوس يا سيدي <i class="fa-solid fa-arrow-left mr-2"></i></button>
+        </div>
+
+        <!-- الخطوة التانية: الدخل -->
+        <div class="ob-step" id="ob-step-2">
+            <h2 class="text-2xl font-extrabold mb-6">طبيعة شغلك إيه؟</h2>
+            <div class="flex gap-4 w-full mb-6">
+                <button onclick="setWorkType('salary')" id="btn-type-salary" class="btn btn-surface flex-1 flex-col gap-3 !h-28 border-2 border-primary bg-primary/10">
+                    <i class="fa-solid fa-building text-3xl text-primary"></i>
+                    <span class="text-sm font-bold">موظف بمرتب</span>
+                </button>
+                <button onclick="setWorkType('freelance')" id="btn-type-freelance" class="btn btn-surface flex-1 flex-col gap-3 !h-28 border-2 border-transparent">
+                    <i class="fa-solid fa-laptop-house text-3xl text-secondary"></i>
+                    <span class="text-sm font-bold">حر / على باب الله</span>
+                </button>
+            </div>
+
+            <div id="ob-salary-area" class="w-full text-right mb-6">
+                <label class="block text-sm text-textMuted mb-2">بتقبض كام تقريباً؟</label>
+                <input type="number" id="ob-salary" class="w-full bg-bg border border-white/10 rounded-btn px-4 py-4 text-textMain outline-none mb-4 text-lg" placeholder="مثال: 10000">
+                <label class="block text-sm text-textMuted mb-2">بينور جيبك يوم كام في الشهر؟</label>
+                <input type="number" id="ob-payday" min="1" max="31" class="w-full bg-bg border border-white/10 rounded-btn px-4 py-4 text-textMain outline-none text-lg" placeholder="1 لـ 31">
+            </div>
+
+            <div id="ob-freelance-area" class="w-full text-right mb-6 hidden">
+                <label class="block text-sm text-textMuted mb-2">معاك فلوس كام دلوقتي في جيبك أو حسابك؟</label>
+                <input type="number" id="ob-current-cash" class="w-full bg-bg border border-white/10 rounded-btn px-4 py-4 text-textMain outline-none text-lg mb-2" placeholder="الرقم اللي هتبدأ بيه">
+                <p class="text-xs text-secondary mt-2 bg-secondary/10 p-2 rounded"><i class="fa-solid fa-circle-info"></i> الرقم ده هيتسجل كأول رصيد ليك عشان البوصلة تشتغل صح.</p>
+            </div>
+
+            <button onclick="nextObStep(2)" class="btn btn-primary w-full text-lg !min-h-[56px]">عاش، اللي بعده <i class="fa-solid fa-arrow-left mr-2"></i></button>
+        </div>
+
+        <!-- الخطوة التالتة: اللايف ستايل -->
+        <div class="ob-step" id="ob-step-3">
+            <h2 class="text-2xl font-extrabold mb-2">يومك بيمشي إزاي؟</h2>
+            <p class="text-textMuted text-sm mb-6">اختار الحاجات اللي بتصرف فيها كتير عشان نجهزلك زرايرها السريعة وتنجزك.</p>
+            <div class="grid grid-cols-2 gap-3 w-full mb-8">
+                <div class="lifestyle-card" onclick="toggleLifestyle(this, 'قهوة ومزاج', 'fa-mug-hot')"><i class="fa-solid fa-mug-hot"></i><span class="font-bold text-sm">قهوة ومزاج</span></div>
+                <div class="lifestyle-card" onclick="toggleLifestyle(this, 'عربية وبنزين', 'fa-car')"><i class="fa-solid fa-car"></i><span class="font-bold text-sm">عربية / بنزين</span></div>
+                <div class="lifestyle-card" onclick="toggleLifestyle(this, 'سجاير وفيب', 'fa-smoking')"><i class="fa-solid fa-smoking"></i><span class="font-bold text-sm">سجاير / فيب</span></div>
+                <div class="lifestyle-card" onclick="toggleLifestyle(this, 'أكل دليفري', 'fa-burger')"><i class="fa-solid fa-burger"></i><span class="font-bold text-sm">أكل دليفري</span></div>
+                <div class="lifestyle-card" onclick="toggleLifestyle(this, 'سوبر ماركت', 'fa-basket-shopping')"><i class="fa-solid fa-basket-shopping"></i><span class="font-bold text-sm">بيت وعيال</span></div>
+                <div class="lifestyle-card" onclick="toggleLifestyle(this, 'مواصلات', 'fa-bus')"><i class="fa-solid fa-bus"></i><span class="font-bold text-sm">مواصلات عامة</span></div>
+                <div class="lifestyle-card" onclick="toggleLifestyle(this, 'جيم ورياضة', 'fa-dumbbell')"><i class="fa-solid fa-dumbbell"></i><span class="font-bold text-sm">جيم ورياضة</span></div>
+                <div class="lifestyle-card" onclick="toggleLifestyle(this, 'خروجات', 'fa-gamepad')"><i class="fa-solid fa-gamepad"></i><span class="font-bold text-sm">خروجات وفسح</span></div>
+            </div>
+            <button onclick="nextObStep(3)" class="btn btn-primary w-full text-lg !min-h-[56px]">زي الفل <i class="fa-solid fa-arrow-left mr-2"></i></button>
+        </div>
+
+        <!-- الخطوة الرابعة: الفواتير -->
+        <div class="ob-step" id="ob-step-4">
+            <h2 class="text-2xl font-extrabold mb-2">خوازيق أول الشهر</h2>
+            <p class="text-textMuted text-sm mb-6">إيه الفواتير الثابتة اللي بتقطم وسطك كل شهر؟ (سيبها فاضية لو مفيش)</p>
+            
+            <div id="ob-bills-container" class="flex flex-col gap-3 w-full mb-6">
+                <div class="flex gap-2">
+                    <input type="text" class="ob-bill-name bg-bg border border-white/10 rounded-btn px-4 py-3 flex-1 outline-none text-sm" placeholder="اسم الفاتورة (نت، إيجار..)">
+                    <input type="number" class="ob-bill-amount bg-bg border border-white/10 rounded-btn px-4 py-3 w-1/3 outline-none text-sm" placeholder="بكام؟">
+                </div>
+                <div class="flex gap-2">
+                    <input type="text" class="ob-bill-name bg-bg border border-white/10 rounded-btn px-4 py-3 flex-1 outline-none text-sm" placeholder="اسم الفاتورة (قسط..)">
+                    <input type="number" class="ob-bill-amount bg-bg border border-white/10 rounded-btn px-4 py-3 w-1/3 outline-none text-sm" placeholder="بكام؟">
+                </div>
+            </div>
+            <button onclick="addObBillRow()" class="btn btn-surface w-full mb-8 text-sm gap-2 !min-h-[48px] border border-dashed border-white/20"><i class="fa-solid fa-plus text-primary"></i> ضيف فاتورة كمان</button>
+
+            <button onclick="finishOnboarding()" class="btn btn-primary w-full text-lg shadow-lg shadow-primary/20 !min-h-[56px]">خلصنا.. وريني جيبك <i class="fa-solid fa-wand-magic-sparkles mr-2"></i></button>
+        </div>
+
+        <!-- الخطوة الخامسة: النتيجة (Reveal) -->
+        <div class="ob-step" id="ob-step-5">
+            <div id="ob-loader" class="flex flex-col items-center justify-center h-full w-full">
+                <i class="fa-solid fa-gear fa-spin text-6xl text-primary mb-6 drop-shadow-[0_0_15px_rgba(0,230,118,0.5)]"></i>
+                <h2 class="text-2xl font-extrabold mb-2 animate-pulse text-textMain" id="ob-loading-text">بنحسب الأيام ونظبط الزراير...</h2>
+            </div>
+            <div id="ob-reveal" class="hidden flex-col items-center justify-center w-full mt-10">
+                <i class="fa-solid fa-circle-check text-7xl text-primary mb-6 drop-shadow-[0_0_20px_rgba(0,230,118,0.6)]"></i>
+                <h2 class="text-3xl font-extrabold mb-6">دنيتك اتظبطت!</h2>
+                <div class="bg-surface border border-primary/30 rounded-large p-8 w-full text-center shadow-[0_8px_32px_rgba(0,230,118,0.15)] mb-10 relative overflow-hidden">
+                    <div class="absolute -top-10 -right-10 w-32 h-32 bg-primary/10 rounded-full blur-2xl"></div>
+                    <p class="text-textMuted mb-3 font-bold">مصروفك الآمن في اليوم هيبقى</p>
+                    <div class="text-6xl font-black text-textMain number-font mb-2" id="ob-safe-limit">0</div>
+                    <span class="text-primary font-bold text-xl">جنيه</span>
+                </div>
+                <button onclick="closeOnboarding()" class="btn btn-primary w-full text-lg !min-h-[60px] shadow-lg shadow-primary/20">ادخل على محفظتك <i class="fa-solid fa-house ml-2"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- App Container -->
+    <div id="app-container" style="opacity: 0; display: none;">
+
+        <!-- 1. الشاشة الرئيسية -->
+        <div id="view-home" class="app-view">
+            <div class="flex justify-between items-center mb-6 pt-4">
+                <div>
+                    <h2 class="text-xl font-bold text-textMuted">يا هلا،</h2>
+                    <h1 class="text-2xl font-extrabold text-textMain">إيه الأخبار النهاردة؟</h1>
+                </div>
+                <div class="flex items-center gap-3">
+                    <div onclick="openStreakSheet()" class="flex items-center gap-1.5 bg-surface px-3 py-1.5 rounded-full border border-white/5 cursor-pointer active:scale-95 transition-all shadow-md">
+                        <i id="flame-icon" class="fa-solid fa-fire flame-icon flame-lvl-1 text-lg"></i>
+                        <span id="streak-count" class="font-bold number-font text-sm">0</span>
+                    </div>
+                    <div class="w-12 h-12 rounded-full bg-surface flex items-center justify-center border border-primary/20">
+                        <i class="fa-solid fa-user-astronaut text-xl text-primary"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- كارت الرصيد -->
+            <div class="card balance-card">
+                <p class="text-textMuted font-bold mb-2">اللي في جيبك دلوقتي فعلياً</p>
+                <div class="flex items-baseline gap-2 mb-2">
+                    <span class="text-5xl font-extrabold text-textMain number-font" id="main-balance">0</span>
+                    <span class="text-primary font-bold">ج</span>
+                </div>
+                <div class="text-sm text-textMuted mb-6 border-b border-white/10 pb-4">
+                    المتبقي بعد الفواتير القادمة: <span id="net-after-bills" class="font-bold text-secondary number-font">0</span> ج
+                </div>
+                <div class="flex gap-4">
+                    <button onclick="openTransactionModal('expense')" class="btn btn-accent flex-1 gap-2 shadow-lg shadow-accent/20">
+                        <i class="fa-solid fa-arrow-down"></i> صرفت
+                    </button>
+                    <button onclick="openTransactionModal('income')" class="btn btn-primary flex-1 gap-2 shadow-lg shadow-primary/20 text-bg">
+                        <i class="fa-solid fa-arrow-up"></i> جالي فلوس
+                    </button>
+                </div>
+            </div>
+
+            <!-- زرار الصيام المالي بيظهر ويختفي بذكاء -->
+            <button id="btn-zero-spend" onclick="claimZeroSpend()" class="w-full btn btn-surface mb-6 border border-primary/20 bg-primary/5 text-primary gap-2 !min-h-[56px] shadow-[0_4px_15px_rgba(0,230,118,0.1)] hidden">
+                <i class="fa-solid fa-fire"></i> قفلت المحفظة ومصرفتش ولا مليم النهاردة 😎
+            </button>
+
+            <!-- أزرار الإضافة السريعة -->
+            <h3 class="font-bold text-textMuted mb-3 flex justify-between items-center">
+                تسجيل في السريع 
+                <span class="text-xs text-textMuted font-normal">(ضغطة مطولة للتعديل)</span>
+            </h3>
+            <div id="quick-add-container" class="grid grid-cols-4 gap-3 mb-6">
+                <!-- هيتملي بالـ JS -->
+            </div>
+
+            <!-- الفواتير المتكررة -->
+            <div class="flex justify-between items-center mb-3 mt-6">
+                <h3 class="font-bold text-textMuted">فواتير متكررة قادمة</h3>
+                <button onclick="addRecurringBill()" class="text-primary text-sm font-bold"><i class="fa-solid fa-plus"></i> ضيف</button>
+            </div>
+            <div id="recurring-bills-container" class="flex flex-col gap-3 mb-6">
+                <!-- هيتملي بالـ JS -->
+            </div>
+
+            <!-- آخر 30 حركة -->
+            <h3 class="font-bold text-textMuted mb-3">آخر حركات السجل</h3>
+            <div id="recent-transactions" class="flex flex-col gap-2 max-h-[300px] overflow-y-auto pr-1">
+                <!-- هيتملي بالـ JS -->
+            </div>
+        </div>
+
+        <!-- 2. الإحصائيات (البوصلة) -->
+        <div id="view-stats" class="app-view hidden">
+            <h1 class="text-3xl font-extrabold mb-6 mt-4">إحصائياتك</h1>
+            <div class="card">
+                <h3 class="font-bold text-textMuted mb-4">صرفت فلوسك فين؟ (الشهر ده)</h3>
+                <div class="relative h-64 w-full flex justify-center">
+                    <canvas id="expenseChart"></canvas>
+                </div>
+            </div>
+            <div class="card border-l-4 border-l-secondary">
+                <h3 class="font-bold text-secondary mb-2 flex items-center gap-2">
+                    <i class="fa-solid fa-crystal-ball"></i> توقعات الجيب
+                </h3>
+                <div id="prediction-box" class="bg-bg p-4 rounded-btn border border-white/5"></div>
+            </div>
+        </div>
+
+        <!-- 3. التقارير (الفواتير) -->
+        <div id="view-reports" class="app-view hidden">
+            <h1 class="text-3xl font-extrabold mb-6 mt-4">تقارير وفواتير</h1>
+            
+            <div class="flex gap-2 mb-6 bg-surface p-1 rounded-btn">
+                <button onclick="switchReportTab('days')" class="btn flex-1 bg-bg text-primary shadow-inner" id="btn-rep-days">الأيام</button>
+                <button onclick="switchReportTab('weeks')" class="btn flex-1 btn-surface" id="btn-rep-weeks">الأسابيع</button>
+                <button onclick="switchReportTab('months')" class="btn flex-1 btn-surface" id="btn-rep-months">الشهور</button>
+            </div>
+
+            <!-- القوائم -->
+            <div id="reports-list" class="flex flex-col gap-2 mb-6"></div>
+            
+            <!-- عرض الفاتورة -->
+            <div id="report-invoice-view" class="hidden">
+                <button onclick="backToReportsList()" class="btn btn-surface mb-4 gap-2 text-sm">
+                    <i class="fa-solid fa-arrow-right"></i> رجوع للقائمة
+                </button>
+                <div id="report-container"></div>
+            </div>
+        </div>
+
+        <!-- 4. الصافي المتوقع -->
+        <div id="view-expected" class="app-view hidden">
+            <h1 class="text-3xl font-extrabold mb-2 mt-4 text-primary">صافي متوقع</h1>
+            <p class="text-sm text-textMuted mb-6">رتب مصاريفك اللي جاية وشوف هيفضل معاك كام من رصيدك الحالي.</p>
+            
+            <div class="card mb-4 border border-primary/20">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="font-bold text-textMuted">المصاريف المتوقعة</h3>
+                    <button onclick="addExpectedExpense()" class="text-bg bg-primary px-3 py-1 rounded-full text-xs font-bold shadow-lg shadow-primary/20"><i class="fa-solid fa-plus"></i> ضيف مصروف</button>
+                </div>
+                <div id="expected-list" class="flex flex-col gap-2 mb-4">
+                    <!-- هتتملي بالـ JS -->
+                </div>
+                <div class="bg-bg p-3 rounded-btn border border-white/5 mt-4">
+                    <p class="text-xs text-textMuted mb-1 text-center">الرصيد الفعلي الحالي في جيبك</p>
+                    <p class="text-xl font-bold text-center text-textMain number-font" id="expected-current-balance">0 ج</p>
+                </div>
+            </div>
+            
+            <div id="expected-receipt-area"></div>
+        </div>
+
+        <!-- 5. حسابات (حاسبة مستقلة) -->
+        <div id="view-calculations" class="app-view hidden">
+            <h1 class="text-3xl font-extrabold mb-2 mt-4 text-secondary">حسابات</h1>
+            <p class="text-sm text-textMuted mb-6">آلة حاسبة مستقلة لفلوس معينة عايز تخصم منها حاجات برا ميزانيتك الأساسية.</p>
+
+            <div class="card mb-4 border border-secondary/20">
+                <button onclick="setCalcCapital()" class="btn btn-secondary w-full gap-2 mb-4 shadow-lg shadow-secondary/20 text-lg">
+                    <i class="fa-solid fa-sack-dollar"></i> ابدأ برأس مال جديد
+                </button>
+                
+                <div id="calc-workspace" class="hidden">
+                    <div class="flex justify-between items-center mb-4 border-b border-white/10 pb-2">
+                        <h3 class="font-bold text-secondary text-lg">المبلغ: <span id="calc-capital-display" class="number-font">0</span> ج</h3>
+                        <button onclick="addCalcExpense()" class="text-white bg-accent px-3 py-1 rounded-full text-xs font-bold shadow-lg shadow-accent/20"><i class="fa-solid fa-minus"></i> اخصم مصروف</button>
+                    </div>
+                    <div id="calc-list" class="flex flex-col gap-2 mb-4">
+                        <!-- هتتملي بالـ JS -->
+                    </div>
+                </div>
+            </div>
+            <div id="calc-receipt-area"></div>
+        </div>
+
+        <!-- 6. الإعدادات -->
+        <div id="view-settings" class="app-view hidden">
+            <h1 class="text-3xl font-extrabold mb-6 mt-4">تظبيطات</h1>
+            
+            <div class="card">
+                <h3 class="font-bold text-primary mb-4 border-b border-white/10 pb-2">التسجيل السريع</h3>
+                <button onclick="addNewQuickAdd()" class="btn btn-surface w-full mb-2 justify-start gap-3">
+                    <i class="fa-solid fa-layer-group text-primary"></i> ضيف زرار سريع جديد للمصاريف
+                </button>
+            </div>
+
+            <div class="card">
+                <h3 class="font-bold text-primary mb-4 border-b border-white/10 pb-2">أساسيات الميزانية</h3>
+                <div class="mb-4">
+                    <label class="block text-sm text-textMuted mb-2">مرتبك الشهري</label>
+                    <input type="number" id="setting-salary" class="w-full bg-bg border border-white/10 rounded-btn px-4 py-3 text-textMain outline-none">
+                </div>
+                <div class="mb-4">
+                    <label class="block text-sm text-textMuted mb-2">بتقبض يوم كام؟</label>
+                    <select id="setting-payday" class="w-full bg-bg border border-white/10 rounded-btn px-4 py-3 text-textMain outline-none"></select>
+                </div>
+                <button onclick="saveSettings()" class="btn btn-primary w-full shadow-lg shadow-primary/20">احفظ</button>
+            </div>
+
+            <div class="card">
+                <h3 class="font-bold text-secondary mb-4 border-b border-white/10 pb-2">البيانات والأمان</h3>
+                <button onclick="exportBackup()" class="btn btn-surface w-full mb-3 justify-start gap-3 border border-secondary/20">
+                    <i class="fa-solid fa-cloud-arrow-down text-secondary"></i> خد نسخة احتياطية (باك أب)
+                </button>
+                <button onclick="triggerImport()" class="btn btn-surface w-full justify-start gap-3 border border-primary/20">
+                    <i class="fa-solid fa-cloud-arrow-up text-primary"></i> رجع دنيتك (استرداد نسخة)
+                </button>
+                <input type="file" id="backup-file-input" class="hidden" accept=".json" onchange="importBackup(event)">
+            </div>
+
+            <div class="card border border-accent/20">
+                <h3 class="font-bold text-accent mb-4 border-b border-accent/10 pb-2">الخطر</h3>
+                <button onclick="clearAllData()" class="btn w-full justify-start gap-3 bg-accent/10 text-accent">
+                    <i class="fa-solid fa-trash"></i> امسح كل حاجة وابدأ على نضافة
+                </button>
+            </div>
+        </div>
+
+        <!-- شاشة الشعلة والدروع (Bottom Sheet) -->
+        <div id="streak-overlay" class="sheet-overlay" onclick="closeStreakSheet()"></div>
+        <div id="streak-sheet" class="bottom-sheet">
+            <div class="w-12 h-1.5 bg-white/20 rounded-full mx-auto mb-6"></div>
+            <div class="text-center mb-6">
+                <i id="sheet-flame-icon" class="fa-solid fa-fire text-6xl mb-4 flame-lvl-1"></i>
+                <h2 class="text-2xl font-extrabold mb-1">شعلة السيطرة</h2>
+                <p class="text-textMuted text-sm">التزامك بتسجيل مصاريفك أو صيامك المالي بيحافظ عليها</p>
+            </div>
+            <div class="grid grid-cols-2 gap-4 mb-6">
+                <div class="bg-bg p-4 rounded-btn border border-white/5 text-center">
+                    <p class="text-xs text-textMuted mb-1">الستريك الحالي</p>
+                    <p class="text-3xl font-black number-font text-primary" id="sheet-streak-current">0 <span class="text-sm font-normal text-textMuted">يوم</span></p>
+                </div>
+                <div class="bg-bg p-4 rounded-btn border border-white/5 text-center">
+                    <p class="text-xs text-textMuted mb-1">أعلى رقم ليك</p>
+                    <p class="text-3xl font-black number-font text-secondary" id="sheet-streak-longest">0 <span class="text-sm font-normal text-textMuted">يوم</span></p>
+                </div>
+            </div>
+            <div class="bg-surface border border-secondary/30 rounded-btn p-4 mb-8 flex items-center gap-4 relative overflow-hidden">
+                <div class="absolute -right-4 -top-4 w-16 h-16 bg-secondary/10 rounded-full blur-xl"></div>
+                <div class="text-3xl text-secondary z-10"><i class="fa-solid fa-shield-halved"></i></div>
+                <div class="z-10">
+                    <h4 class="font-bold text-sm mb-1">دروع الجيب: <span id="sheet-freezes-count" class="number-font text-secondary font-black">1</span></h4>
+                    <p class="text-xs text-textMuted leading-relaxed">الدرع بيحمي شعلتك لو نسيت تسجل في يوم. (بتاخد درع هدية كل 14 يوم التزام).</p>
+                </div>
+            </div>
+            <button onclick="closeStreakSheet()" class="btn btn-surface w-full !min-h-[56px] text-lg font-bold border border-white/10">عاش جداً <i class="fa-solid fa-check ml-2 text-primary"></i></button>
+        </div>
+
+        <!-- Navigation -->
+        <nav class="bottom-nav" id="bottom-nav">
+            <div class="nav-item active" onclick="switchTab('home', this)"><i class="fa-solid fa-house"></i><span>البيت</span></div>
+            <div class="nav-item" onclick="switchTab('stats', this)"><i class="fa-solid fa-chart-pie"></i><span>البوصلة</span></div>
+            <div class="nav-item" onclick="switchTab('reports', this)"><i class="fa-solid fa-receipt"></i><span>فواتير</span></div>
+            <div class="nav-item" onclick="switchTab('expected', this)"><i class="fa-solid fa-money-bill-trend-up"></i><span>متوقع</span></div>
+            <div class="nav-item" onclick="switchTab('calculations', this)"><i class="fa-solid fa-calculator"></i><span>حسابات</span></div>
+            <div class="nav-item" onclick="switchTab('settings', this)"><i class="fa-solid fa-gear"></i><span>تظبيطات</span></div>
+        </nav>
+    </div>
+
+    <!-- المكتبات (تم نقلها لآخر الصفحة لتسريع الفتح وضمان ترتيب التشغيل الصحيح) -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dayjs@1/dayjs.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dayjs@1/plugin/isSameOrAfter.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dayjs@1/plugin/isoWeek.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dayjs@1/locale/ar.js"></script>
+
+    <!-- JAVASCRIPT -->
+    <script>
+        dayjs.locale('ar');
+        dayjs.extend(window.dayjs_plugin_isSameOrAfter);
+        dayjs.extend(window.dayjs_plugin_isoWeek);
+
+        const DB_NAME = 'geebak_finance_db';
+        let db;
+        let appState = { transactions: [], balance: 0, chartInstance: null };
+        let currentReportMode = 'days'; // days, weeks, months
+        let expectedExpensesList = []; // مصفوفة للصافي المتوقع
+        let calcData = { capital: 0, expenses: [] }; // كائن للآلة الحاسبة المستقلة
+
+        const getSetting = (key, def) => {
+            try {
+                return localStorage.getItem(`geebak_${key}`) ? JSON.parse(localStorage.getItem(`geebak_${key}`)) : def;
+            } catch (e) {
+                console.warn('LocalStorage Error, returning default:', e);
+                return def;
+            }
+        };
+        const setSetting = (key, val) => localStorage.setItem(`geebak_${key}`, JSON.stringify(val));
+
+        const escapeHTML = (str) => {
+            if (!str) return '';
+            return str.toString()
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        };
+
+        // Default Quick Adds
+        let quickAdds = getSetting('quick_adds', [
+            { id: 1, name: 'أكل', icon: 'fa-burger' },
+            { id: 2, name: 'مواصلات', icon: 'fa-car' },
+            { id: 3, name: 'قهوة', icon: 'fa-mug-hot' },
+            { id: 4, name: 'فواتير', icon: 'fa-file-invoice' }
+        ]);
+
+        let recurringBills = getSetting('recurring_bills', []);
+
+        // داتا شعلة السيطرة (مع درع مجاني كترحيب لرفع معنويات المستخدم)
+        let streakData = getSetting('streak_data', {
+            current: 0,
+            longest: 0,
+            freezes: 1, 
+            lastActive: null,
+            lastZeroSpend: null
+        });
+
+        // هندسة الوقت: اليوم بيخلص 4 الفجر بدل 12 بالليل عشان سهرات المصريين
+        const getFinancialDate = (dateParam = null) => {
+            const d = dateParam ? dayjs(dateParam) : dayjs();
+            if (!dateParam && d.hour() < 4) return d.subtract(1, 'day').format('YYYY-MM-DD');
+            return d.format('YYYY-MM-DD');
+        };
+
+        // --- DB Logic ---
+        const initDB = () => {
+            return new Promise((resolve, reject) => {
+                const req = indexedDB.open(DB_NAME, 3); // رفعنا الإصدار لـ 3
+                req.onerror = () => reject("DB Error");
+                req.onsuccess = (e) => { db = e.target.result; resolve(db); };
+                req.onupgradeneeded = (e) => {
+                    let db = e.target.result;
+                    let store;
+                    if (!db.objectStoreNames.contains('transactions')) {
+                        store = db.createObjectStore('transactions', { keyPath: 'id', autoIncrement: true });
+                    } else {
+                        store = e.currentTarget.transaction.objectStore('transactions');
+                    }
+                    // إنشاء فهرس للترتيب المباشر من الداتا بيز لتوفير الرام
+                    if (!store.indexNames.contains('timestamp')) {
+                        store.createIndex('timestamp', 'timestamp', { unique: false });
+                    }
+                };
+            });
+        };
+
+        const dbAction = (action, payload) => {
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(['transactions'], action === 'get' ? 'readonly' : 'readwrite');
+                const store = tx.objectStore('transactions');
+                let req;
+                
+                if(action === 'add') req = store.add(payload);
+                if(action === 'put') req = store.put(payload);
+                if(action === 'delete') req = store.delete(payload);
+                if(action === 'clear') req = store.clear();
+                
+                if (action === 'get') {
+                    if (store.indexNames.contains('timestamp')) {
+                        const data = [];
+                        req = store.index('timestamp').openCursor(null, 'prev');
+                        req.onsuccess = (e) => {
+                            const cursor = e.target.result;
+                            if (cursor) {
+                                data.push(cursor.value);
+                                cursor.continue();
+                            } else {
+                                resolve(data);
+                            }
+                        };
+                        req.onerror = (e) => reject(e.target.error);
+                        return; // وقف هنا عشان الـ Events اللي تحت متضربش
+                    } else {
+                        req = store.getAll(); // fallback للنسخ الأقدم
+                    }
+                }
+
+                req.onerror = (e) => {
+                    console.error("Database Error:", e.target.error);
+                    reject(e.target.error);
+                };
+
+                req.onsuccess = () => {
+                    if (action === 'get') {
+                        let data = req.result;
+                        data.sort((a, b) => {
+                            const timeA = a.timestamp || new Date(a.date).getTime();
+                            const timeB = b.timestamp || new Date(b.date).getTime();
+                            return timeB - timeA;
+                        });
+                        resolve(data);
+                    } else {
+                        resolve(req.result);
+                    }
+                };
+            });
+        };
+
+        const loadData = async () => {
+            appState.transactions = await dbAction('get');
+            appState.balance = appState.transactions.reduce((acc, t) => t.type === 'income' ? acc + Number(t.amount) : acc - Number(t.amount), 0);
+        };
+
+        // --- لوجيك شعلة السيطرة (Gamification) ---
+        const checkStreakStatus = () => {
+            if (!streakData.lastActive) return;
+            const today = getFinancialDate();
+            const diff = dayjs(today).diff(dayjs(streakData.lastActive), 'day');
+            
+            if (diff > 1) {
+                if (streakData.freezes > 0) {
+                    streakData.freezes -= 1;
+                    // كأننا رجعنا الزمن وسجل إمبارح عشان الدرع اشتغل
+                    streakData.lastActive = dayjs(today).subtract(1, 'day').format('YYYY-MM-DD');
+                    setSetting('streak_data', streakData);
+                    Swal.fire({
+                        icon: 'info', title: 'درع الجيب اتكسر ❄️', 
+                        text: 'نسيت تسجل إمبارح، بس عشان معاك درع حماية، شعلتك لسه شغالة ومنطفتش!', 
+                        customClass: {popup: 'swal-custom-popup', confirmButton: 'btn btn-secondary'}
+                    });
+                } else {
+                    streakData.current = 0; // خسر الستريك للأسف
+                    setSetting('streak_data', streakData);
+                }
+            }
+        };
+
+        const updateStreak = (txDate) => {
+            const today = getFinancialDate();
+            if (txDate !== today) return; // الستريك بيزيد لو سجلت حركات النهاردة بس
+
+            if (streakData.lastActive !== today) {
+                streakData.current += 1;
+                if (streakData.current > streakData.longest) streakData.longest = streakData.current;
+                
+                // Endowed Progress: درع هدية كل 14 يوم
+                if (streakData.current > 0 && streakData.current % 14 === 0) {
+                    streakData.freezes += 1;
+                    setTimeout(() => Swal.fire({icon: 'success', title: 'درع جديد! 🛡️', text: 'عاش! التزامك 14 يوم جابلك درع طوارئ يحمي شعلتك لو نسيت يوم.', customClass: {popup: 'swal-custom-popup'}}), 1000);
+                }
+                
+                // Milestones
+                const milestones = [7, 30, 100];
+                if (milestones.includes(streakData.current)) {
+                    setTimeout(() => Swal.fire({icon: 'success', title: 'إنجاز جديد 🏆', text: `قفلت ${streakData.current} يوم مسيطر على المحفظة، استمر يا وحش!`, customClass: {popup: 'swal-custom-popup', confirmButton: 'btn btn-primary'}}), 1000);
+                }
+
+                streakData.lastActive = today;
+                setSetting('streak_data', streakData);
+                renderStreakUI();
+                
+                // Animation Feedback Loop
+                const iconEl = document.getElementById('flame-icon');
+                if(iconEl) gsap.fromTo(iconEl, {scale: 2.5, rotation: 15}, {scale: 1, rotation: 0, duration: 0.8, ease: 'elastic.out(1, 0.3)'});
+                if (navigator.vibrate) navigator.vibrate([30, 50, 30]);
+            }
+        };
+
+        const renderStreakUI = () => {
+            const countEl = document.getElementById('streak-count');
+            const iconEl = document.getElementById('flame-icon');
+            const sheetIconEl = document.getElementById('sheet-flame-icon');
+            
+            if(countEl) countEl.innerText = streakData.current;
+            if(document.getElementById('sheet-streak-current')) document.getElementById('sheet-streak-current').innerHTML = `${streakData.current} <span class="text-sm font-normal text-textMuted">يوم</span>`;
+            if(document.getElementById('sheet-streak-longest')) document.getElementById('sheet-streak-longest').innerHTML = `${streakData.longest} <span class="text-sm font-normal text-textMuted">يوم</span>`;
+            if(document.getElementById('sheet-freezes-count')) document.getElementById('sheet-freezes-count').innerText = streakData.freezes;
+            
+            // مستويات النار
+            const setLvl = (el) => {
+                if(!el) return;
+                el.classList.remove('flame-lvl-1', 'flame-lvl-2', 'flame-lvl-3');
+                if(streakData.current >= 30) el.classList.add('flame-lvl-3');
+                else if(streakData.current >= 7) el.classList.add('flame-lvl-2');
+                else el.classList.add('flame-lvl-1');
+            };
+            setLvl(iconEl); setLvl(sheetIconEl);
+        };
+
+        const openStreakSheet = () => {
+            document.getElementById('streak-overlay').classList.add('open');
+            document.getElementById('streak-sheet').classList.add('open');
+            if (navigator.vibrate) navigator.vibrate(20);
+        };
+        const closeStreakSheet = () => {
+            document.getElementById('streak-overlay').classList.remove('open');
+            document.getElementById('streak-sheet').classList.remove('open');
+        };
+
+        const claimZeroSpend = () => {
+            const today = getFinancialDate();
+            streakData.lastZeroSpend = today;
+            updateStreak(today);
+            updateUI(); // هيخفي الزرار ويعمل ريندر
+            
+            Swal.fire({
+                icon: 'success', title: 'بطل ياض! 😎', 
+                text: 'يوم صيام مالي اتسجل والشعلة بتكبر. استمر على كده!', 
+                confirmButtonText: 'عاش', customClass: {popup: 'swal-custom-popup', confirmButton: 'btn btn-primary'}
+            });
+            gsap.to('#flame-icon', { rotation: 360, scale: 2, duration: 0.6, yoyo: true, repeat: 1 });
+        };
+
+        // --- UI Updates ---
+        const updateUI = () => {
+            // Balance (استخدام textContent و Dummy Object لتقليل الـ Reflow)
+            const balanceEl = document.getElementById('main-balance');
+            const startBalance = Number(balanceEl.textContent) || 0;
+            const balObj = { val: startBalance };
+            gsap.killTweensOf(balObj);
+            gsap.to(balObj, { 
+                val: appState.balance, duration: 1, ease: "power2.out", 
+                onUpdate: () => { balanceEl.textContent = Math.round(balObj.val); } 
+            });
+            
+            // Recurring Bills & Net Balance 
+            const unpaidBills = recurringBills.filter(b => !b.isPaid).reduce((acc, b) => acc + Number(b.amount), 0);
+            const netBalance = appState.balance - unpaidBills;
+            
+            const netEl = document.getElementById('net-after-bills');
+            const startNet = Number(netEl.textContent) || 0;
+            const netObj = { val: startNet };
+            gsap.killTweensOf(netObj);
+            gsap.to(netObj, { 
+                val: netBalance, duration: 1, ease: "power2.out", 
+                onUpdate: () => { netEl.textContent = Math.round(netObj.val); } 
+            });
+            
+            // Render Quick Adds
+            renderQuickAdds();
+            renderRecurringBills();
+
+            // إدارة زرار الصيام المالي
+            const todayStr = getFinancialDate();
+            const hasTxsToday = appState.transactions.some(t => t.date === todayStr && t.type === 'expense');
+            const btnZero = document.getElementById('btn-zero-spend');
+            if (btnZero) {
+                if (hasTxsToday || streakData.lastZeroSpend === todayStr) btnZero.style.display = 'none';
+                else btnZero.style.display = 'flex';
+            }
+
+            // Recent 30 - استخدام DocumentFragment لتقليل التعديلات على الـ DOM
+            const recentList = document.getElementById('recent-transactions');
+            const latest = appState.transactions.slice(0, 30);
+            
+            if(latest.length === 0) {
+                recentList.innerHTML = `<div class="text-center text-textMuted text-sm">مفيش حركات لسه.</div>`;
+            } else {
+                recentList.innerHTML = '';
+                const fragment = document.createDocumentFragment();
+                latest.forEach(t => {
+                    const isInc = t.type === 'income';
+                    const el = document.createElement('div');
+                    el.className = 'bg-surface p-3 rounded-btn flex justify-between items-center mb-1 border border-white/5 cursor-pointer transition-transform active:scale-95 hover:bg-white/5';
+                    el.onclick = () => triggerEditById(t.id);
+                    el.innerHTML = `
+                        <div class="flex items-center gap-3">
+                            <div class="w-8 h-8 rounded-full bg-bg flex items-center justify-center shadow-inner">
+                                <i class="fa-solid ${isInc ? 'fa-arrow-up text-primary' : 'fa-arrow-down text-accent'} text-xs"></i>
+                            </div>
+                            <div>
+                                <p class="font-bold text-xs text-textMain">${escapeHTML(t.title)}</p>
+                                <p class="text-[10px] text-textMuted flex items-center gap-1">
+                                    <i class="fa-regular fa-clock"></i> ${dayjs(t.date).format('YYYY/MM/DD')} - ${escapeHTML(t.category)}
+                                </p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="font-bold text-sm ${isInc ? 'text-primary' : 'text-accent'} number-font">${isInc?'+':'-'}${t.amount}</span>
+                            <i class="fa-solid fa-chevron-left text-textMuted text-[10px] opacity-50"></i>
+                        </div>
+                    `;
+                    fragment.appendChild(el);
+                });
+                recentList.appendChild(fragment);
+            }
+
+            if (!document.getElementById('view-stats').classList.contains('hidden')) initChart();
+            if (!document.getElementById('view-expected').classList.contains('hidden')) renderExpectedView();
+        };
+
+        // --- إعداد الرسم البياني والبوصلة (الـ 20 توقع رياضي) ---
+        const initChart = () => {
+            try {
+                const ctx = document.getElementById('expenseChart');
+                if (!ctx) return;
+                
+                const currentMonth = dayjs().format('YYYY-MM');
+                const monthlyExpensesTxs = appState.transactions.filter(t => t.type === 'expense' && t.date.startsWith(currentMonth));
+                const monthlyIncomeTxs = appState.transactions.filter(t => t.type === 'income' && t.date.startsWith(currentMonth));
+                
+                const categoryTotals = {};
+                monthlyExpensesTxs.forEach(t => { categoryTotals[t.category] = (categoryTotals[t.category] || 0) + Number(t.amount); });
+
+                const labels = Object.keys(categoryTotals);
+                const data = Object.values(categoryTotals);
+
+                if (appState.chartInstance) { appState.chartInstance.destroy(); }
+
+                const predBox = document.getElementById('prediction-box');
+
+                if(labels.length === 0 && monthlyIncomeTxs.length === 0) {
+                    predBox.innerHTML = '<div class="text-center p-4 border border-white/5 rounded-btn bg-bg"><p class="text-textMuted text-sm font-bold">مفيش داتا كفاية لسه، سجل حركاتك الأول عشان البوصلة تشتغل وتتوقع!</p></div>';
+                    predBox.className = "bg-bg p-4 rounded-btn border border-white/5";
+                    return;
+                }
+
+                if(labels.length > 0) {
+                    appState.chartInstance = new Chart(ctx, {
+                        type: 'doughnut',
+                        data: {
+                            labels: labels.map(l => escapeHTML(l)),
+                            datasets: [{ data: data, backgroundColor: ['#FF4B4B', '#6C63FF', '#00E676', '#FFC107', '#03A9F4'], borderWidth: 0, hoverOffset: 6 }]
+                        },
+                        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: '#9CA3AF', font: { family: 'Tajawal' } } } } }
+                    });
+                }
+
+                // ==========================================
+                // بناء خوارزمية الـ 20 توقع (البوصلة الذكية)
+                // ==========================================
+                const totalExp = data.reduce((a,b)=>a+b, 0);
+                let totalInc = monthlyIncomeTxs.reduce((a,b)=>a+Number(b.amount), 0);
+                if(totalInc === 0) totalInc = Number(getSetting('salary', 0)) || (appState.balance > 0 ? appState.balance : 0);
+                
+                const safeTotalInc = Math.max(1, totalInc); 
+                
+                const currentDay = dayjs().date();
+                const daysInMonth = dayjs().daysInMonth();
+                const daysLeft = daysInMonth - currentDay || 1; 
+                
+                const avgPerDay = totalExp / currentDay;
+                const expectedEnd = avgPerDay * daysInMonth;
+                
+                const topCategory = labels.length > 0 ? labels[data.indexOf(Math.max(...data))] : 'مفيش لسه';
+                const safeDaily = appState.balance > 0 ? (appState.balance / daysLeft).toFixed(2) : 0;
+                const moodExp = categoryTotals['قهوة ومزاج'] || 0;
+                const moodRatio = totalExp > 0 ? ((moodExp / totalExp) * 100).toFixed(1) : 0;
+                const foodExp = categoryTotals['أكل ومشاريب'] || 0;
+                
+                const maxTxObj = monthlyExpensesTxs.reduce((max, obj) => (Number(obj.amount) > Number(max.amount) ? obj : max), {amount: 0, title: 'مفيش'});
+                const avgTxAmount = monthlyExpensesTxs.length > 0 ? (totalExp / monthlyExpensesTxs.length).toFixed(1) : 0;
+                const unpaidBillsTotal = recurringBills.filter(b => !b.isPaid).reduce((acc, b) => acc + Number(b.amount), 0);
+                const netAfterBills = appState.balance - unpaidBillsTotal;
+                
+                const burnRatePercentage = ((totalExp / safeTotalInc) * 100).toFixed(1);
+                let healthStatus = '<span class="text-yellow-500">متوسطة ومحتاجة ضبط 🟡</span>';
+                if (burnRatePercentage < 50) healthStatus = '<span class="text-primary">مستقرة وزي الفل 🟢</span>';
+                else if (burnRatePercentage > 85) healthStatus = '<span class="text-accent">خطر جداً 🔴</span>';
+
+                let runwayDays = avgPerDay > 0 ? Math.floor(appState.balance / avgPerDay) : daysLeft;
+                
+                const weekDaysExp = {};
+                monthlyExpensesTxs.forEach(t => {
+                    const dayName = dayjs(t.date).format('dddd');
+                    weekDaysExp[dayName] = (weekDaysExp[dayName] || 0) + Number(t.amount);
+                });
+                const topWeekdayStr = Object.keys(weekDaysExp).length > 0 ? Object.keys(weekDaysExp).reduce((a, b) => weekDaysExp[a] > weekDaysExp[b] ? a : b) : 'مفيش يوم محدد';
+
+                let finalAdvice = 'عاش يا بطل، إنت مسيطر على المحفظة!';
+                if (expectedEnd > totalInc && totalInc > 0) finalAdvice = 'فرمل مصاريفك فوراً، إنت رايح في داهية ومش هتكفي لآخر الشهر!';
+                else if (moodRatio > 30) finalAdvice = 'قلل شوية من مصاريف المزاج والقهوة عشان تسند في الأساسيات.';
+                else if (appState.balance < unpaidBillsTotal) finalAdvice = 'خد بالك، الفلوس اللي معاك دلوقتي مش هتكفي فواتيرك الجاية!';
+
+                const metrics = [
+                    { i: 'fa-calendar-xmark', c: 'border-r-accent', t: '1. متوقع لآخر الشهر', v: `هتصرف <span class="text-accent number-font">${Math.round(expectedEnd)} ج</span>`, d: 'بناءً على معدل حرقك اليومي الحالي' },
+                    { i: 'fa-heart-pulse', c: 'border-r-primary', t: '2. الصحة المالية', v: healthStatus, d: `صرفت ${burnRatePercentage}% من الدخل الشهر ده` },
+                    { i: 'fa-coins', c: 'border-r-secondary', t: '3. المصروف اليومي الآمن', v: `اصرف <span class="text-secondary number-font">${safeDaily} ج</span> بس`, d: `عشان فلوسك تكفي الـ ${daysLeft} يوم الباقيين` },
+                    { i: 'fa-hourglass-end', c: 'border-r-accent', t: '4. يوم الإفلاس', v: `فلوسك هتكفي <span class="text-accent number-font">${runwayDays}</span> يوم`, d: `لو استمريت تصرف ${Math.round(avgPerDay)} ج كل يوم` },
+                    { i: 'fa-fire', c: 'border-r-primary', t: '5. ثقب المحفظة', v: `أكتر سحب فـ <span class="text-primary">${escapeHTML(topCategory)}</span>`, d: 'ده التصنيف اللي بياكل معظم فلوسك' },
+                    { i: 'fa-mug-hot', c: 'border-r-secondary', t: '6. ضريبة المزاج', v: `<span class="text-secondary number-font">${moodRatio}%</span> من مصاريفك`, d: `رايحة على خروجات ومزاج بإجمالي ${moodExp} ج` },
+                    { i: 'fa-calendar-day', c: 'border-r-accent', t: '7. أغلى يوم فالأسبوع', v: `يوم <span class="text-accent">${escapeHTML(topWeekdayStr)}</span>`, d: 'بتإيد في الصرف جداً في اليوم ده' },
+                    { i: 'fa-bomb', c: 'border-r-primary', t: '8. خبطة الشهر', v: `أكبر صرفية <span class="text-primary number-font">${maxTxObj.amount} ج</span>`, d: `كانت بسبب: ${escapeHTML(maxTxObj.title)}` },
+                    { i: 'fa-receipt', c: 'border-r-secondary', t: '9. متوسط العملية الواحدة', v: `<span class="text-secondary number-font">${avgTxAmount} ج</span>`, d: `قسمة مصاريفك على ${monthlyExpensesTxs.length} حركة` },
+                    { i: 'fa-wallet', c: 'border-r-primary', t: '10. إجمالي الدخل الكلي', v: `<span class="text-primary number-font">${totalInc} ج</span>`, d: 'ده اللي دخل لك فعلياً الشهر ده' },
+                    { i: 'fa-money-bill-wave', c: 'border-r-accent', t: '11. إجمالي الصرف الفعلي', v: `<span class="text-accent number-font">${totalExp} ج</span>`, d: 'اللي طار منك لحد اللحظة دي' },
+                    { i: 'fa-file-invoice', c: 'border-r-accent', t: '12. الفواتير العالقة', v: `<span class="text-accent number-font">${unpaidBillsTotal} ج</span>`, d: 'فواتير متكررة لسه مدفعتهاش' },
+                    { i: 'fa-scale-balanced', c: 'border-r-primary', t: '13. الصافي للأساسيات', v: `<span class="text-primary number-font">${netAfterBills} ج</span>`, d: 'رصيدك بعد خصم الفواتير اللي عليك' },
+                    { i: 'fa-burger', c: 'border-r-secondary', t: '14. بند الأكل سحب', v: `<span class="text-secondary number-font">${foodExp} ج</span>`, d: 'المصاريف اللي راحت لبطنك' },
+                    { i: 'fa-chart-pie', c: 'border-r-primary', t: '15. نسبة الأكل للمحفظة', v: `<span class="text-primary number-font">${totalExp > 0 ? ((foodExp/totalExp)*100).toFixed(1) : 0}%</span>`, d: 'من إجمالي مصاريفك الشهرية' },
+                    { i: 'fa-bolt', c: 'border-r-accent', t: '16. سرعة الدفع', v: `<span class="text-accent number-font">${(monthlyExpensesTxs.length / currentDay).toFixed(1)}</span> حركة/يوم`, d: 'معدل سحبك للفلوس من المحفظة' },
+                    { i: 'fa-stopwatch', c: 'border-r-primary', t: '17. أيام للشهر الجديد', v: `فاضل <span class="text-primary number-font">${daysLeft}</span> يوم`, d: 'استحمل لحد ما المرتب ينزل' },
+                    { i: 'fa-list-ol', c: 'border-r-secondary', t: '18. الحركات المسجلة', v: `<span class="text-secondary number-font">${monthlyExpensesTxs.length}</span> عملية صرف`, d: 'عدد المرات اللي فتحت فيها جيبك' },
+                    { i: 'fa-shield-halved', c: 'border-r-primary', t: '19. مرونة الطوارئ', v: `معاك تسند بـ <span class="text-primary number-font">${appState.balance} ج</span>`, d: 'هتلاقيهم لو حصل أي ظروف فجأة' },
+                    { i: 'fa-robot', c: 'border-r-accent', t: '20. خلاصة البوصلة', v: `<span class="text-md text-textMain">${finalAdvice}</span>`, d: 'نصيحتنا ليك عشان تعدي الشهر على خير' }
+                ];
+
+                let sliderHtml = `<div class="pred-slider pb-2">`;
+                metrics.forEach(m => {
+                    sliderHtml += `
+                        <div class="pred-card ${m.c}">
+                            <p class="text-xs text-textMuted mb-2"><i class="fa-solid ${m.i} mr-1"></i> ${m.t}</p>
+                            <h4 class="text-lg font-bold">${m.v}</h4>
+                            <p class="text-[10px] text-textMuted mt-2">${m.d}</p>
+                        </div>`;
+                });
+                sliderHtml += `</div><p class="text-[10px] text-center text-textMuted mt-2 animate-pulse"><i class="fa-solid fa-arrows-up-down"></i> اسحب لفوق وتحت عشان تشوف الـ 20 توقع</p>`;
+                
+                predBox.innerHTML = sliderHtml;
+                predBox.className = "mt-4"; // نكتفي بالـ margin بس وقت العرض عشان السلايدر ياخد العرض كامل بسلام
+
+            } catch (error) {
+                console.error("خطأ في تشغيل البوصلة:", error);
+                document.getElementById('prediction-box').innerHTML = `<p class="text-accent text-center font-bold text-sm bg-accent/10 p-3 rounded-btn border border-accent/20">حصلت مشكلة وقت الحسابات. اطمن داتك في أمان. سجل بس حركة جديدة وهتتظبط.</p>`;
+            }
+        };
+
+        // --- Quick Adds (Long Press Logic) ---
+        const renderQuickAdds = () => {
+            const container = document.getElementById('quick-add-container');
+            container.innerHTML = '';
+            quickAdds.forEach(q => {
+                const btn = document.createElement('button');
+                btn.className = 'btn btn-surface flex-col gap-1 !min-h-[70px] select-none touch-action-manipulation relative overflow-hidden';
+                btn.innerHTML = `<i class="fa-solid ${q.icon} text-accent text-lg"></i><span class="text-xs">${q.name}</span>`;
+                
+                // Long Press Logic (مضبوطة عشان متشتغلش مع السكرول)
+                let pressTimer;
+                let isLongPress = false;
+                let isScrolling = false;
+                let touchFired = false;
+
+                const startPress = () => { 
+                    isLongPress = false;
+                    isScrolling = false;
+                    btn.style.opacity = '0.5';
+                    pressTimer = window.setTimeout(() => { 
+                        isLongPress = true; 
+                        editQuickAdd(q.id); 
+                    }, 600);
+                };
+                
+                const cancelPress = () => { 
+                    clearTimeout(pressTimer); 
+                    btn.style.opacity = '1'; 
+                };
+
+                // لما يلمس الشاشة
+                btn.addEventListener('touchstart', () => { 
+                    touchFired = true;
+                    // شيلنا preventDefault عشان الشاشة تطلع وتنزل عادي
+                    startPress(); 
+                }, {passive: true});
+                
+                // لو صباعه اتحرك (بيعمل سكرول)، نلغي الضغطة فوراً
+                btn.addEventListener('touchmove', () => { 
+                    isScrolling = true; 
+                    cancelPress(); 
+                }, {passive: true});
+
+                // لما يشيل صباعه
+                btn.addEventListener('touchend', (e) => { 
+                    cancelPress(); 
+                    // نتاكد انه مكنش بيعمل سكرول ولا ضاغط ضغطة مطولة
+                    if(e.changedTouches.length && !isLongPress && !isScrolling) { 
+                        quickAddExpense(q.name); 
+                    }
+                });
+
+                // حل الـ Bug: لو النظام لغى اللمسة فجأة (مكالمة، إشعار، أو Swipe قوي)
+                btn.addEventListener('touchcancel', cancelPress);
+
+                // للماوس (لو فاتحه من الكمبيوتر)
+                btn.addEventListener('mousedown', () => { 
+                    if(touchFired) return;
+                    startPress(); 
+                });
+                
+                btn.addEventListener('mouseup', () => { 
+                    // نأخر تصفيرها عشان نضمن تجاهل كل محاكاة الماوس على الموبايل
+                    if(touchFired) { setTimeout(() => touchFired = false, 300); return; } 
+                    cancelPress(); 
+                    if(!isLongPress && !isScrolling) { quickAddExpense(q.name); }
+                });
+                
+                btn.addEventListener('mouseleave', cancelPress);
+                btn.addEventListener('contextmenu', e => e.preventDefault());
+
+                container.appendChild(btn);
+            });
+        };
+
+        const quickAddExpense = async (name) => {
+            const { value: amount } = await Swal.fire({
+                title: `صرفت كام في ${name}؟`,
+                input: 'number',
+                showCancelButton: true, confirmButtonText: 'سجل', cancelButtonText: 'إلغاء',
+                customClass: { popup: 'swal-custom-popup', input: 'swal-custom-input', confirmButton: 'btn btn-accent', cancelButton: 'btn btn-surface' },
+                buttonsStyling: false
+            });
+            if(amount) saveTransaction({ amount, type: 'expense', category: name, title: name, date: getFinancialDate(), timestamp: Date.now() });
+        };
+
+        const editQuickAdd = async (id) => {
+            const item = quickAdds.find(q => q.id === id);
+            const { isConfirmed, isDenied, value } = await Swal.fire({
+                title: 'تعديل الزر السريع',
+                input: 'text', inputValue: item.name,
+                showDenyButton: true, showCancelButton: true,
+                confirmButtonText: 'حفظ', denyButtonText: 'حذف', cancelButtonText: 'إلغاء',
+                customClass: { popup: 'swal-custom-popup', input: 'swal-custom-input', confirmButton: 'btn btn-primary', denyButton: 'btn btn-accent ml-2', cancelButton: 'btn btn-surface ml-2' },
+                buttonsStyling: false
+            });
+
+            if (isConfirmed && value) {
+                item.name = value; setSetting('quick_adds', quickAdds); updateUI();
+            } else if (isDenied) {
+                quickAdds = quickAdds.filter(q => q.id !== id); setSetting('quick_adds', quickAdds); updateUI();
+            }
+        };
+
+        const addNewQuickAdd = async () => {
+            const { value: name } = await Swal.fire({ title: 'اسم الزرار إيه؟', input: 'text', showCancelButton: true, customClass: { popup: 'swal-custom-popup', input: 'swal-custom-input', confirmButton: 'btn btn-primary' }, buttonsStyling: false });
+            if(name) { quickAdds.push({ id: Date.now(), name, icon: 'fa-bolt' }); setSetting('quick_adds', quickAdds); updateUI(); switchTab('home', document.querySelector('.nav-item')); }
+        };
+
+        // --- Recurring Bills ---
+        const renderRecurringBills = () => {
+            const container = document.getElementById('recurring-bills-container');
+            container.innerHTML = '';
+            if(recurringBills.length === 0) container.innerHTML = `<p class="text-xs text-textMuted">مفيش فواتير متسجلة.</p>`;
+            
+            recurringBills.forEach(b => {
+                const el = document.createElement('div');
+                el.className = `p-3 rounded-btn border ${b.isPaid ? 'bg-surface border-primary/20 opacity-60' : 'bg-surface border-accent/20'} flex justify-between items-center`;
+                el.innerHTML = `
+                    <div>
+                        <p class="font-bold text-sm ${b.isPaid ? 'text-textMuted line-through' : 'text-textMain'}">${b.name}</p>
+                        <p class="text-xs text-textMuted">${b.amount} ج</p>
+                    </div>
+                    <div>
+                        ${!b.isPaid ? `<button onclick="payRecurring(${b.id})" class="btn bg-accent/20 text-accent !min-h-[32px] text-xs py-1">إدفع وخصم</button>` 
+                                   : `<button onclick="renewRecurring(${b.id})" class="btn btn-surface !min-h-[32px] text-xs py-1"><i class="fa-solid fa-rotate"></i> تجديد</button>`}
+                        <button onclick="deleteRecurring(${b.id})" class="text-textMuted ml-2"><i class="fa-solid fa-trash"></i></button>
+                    </div>
+                `;
+                container.appendChild(el);
+            });
+        };
+
+        const addRecurringBill = async () => {
+            const { value: form } = await Swal.fire({
+                title: 'فاتورة جديدة',
+                html: `<input id="rb-name" class="swal-custom-input w-full p-3 mb-3" placeholder="اسم الفاتورة (نت، كهربا...)"><input id="rb-amt" type="number" class="swal-custom-input w-full p-3" placeholder="المبلغ">`,
+                focusConfirm: false, showCancelButton: true,
+                preConfirm: () => ({ name: document.getElementById('rb-name').value, amount: document.getElementById('rb-amt').value }),
+                customClass: { popup: 'swal-custom-popup', confirmButton: 'btn btn-primary' }, buttonsStyling: false
+            });
+            if(form && form.name && form.amount) {
+                recurringBills.push({ id: Date.now(), name: form.name, amount: form.amount, isPaid: false });
+                setSetting('recurring_bills', recurringBills); updateUI();
+            }
+        };
+
+        const payRecurring = async (id) => {
+            const bill = recurringBills.find(b => b.id === id);
+            await saveTransaction({ amount: bill.amount, type: 'expense', category: 'فواتير', title: `دفع: ${bill.name}`, date: getFinancialDate(), timestamp: Date.now() });
+            bill.isPaid = true; setSetting('recurring_bills', recurringBills); updateUI();
+        };
+
+        const renewRecurring = (id) => { recurringBills.find(b => b.id === id).isPaid = false; setSetting('recurring_bills', recurringBills); updateUI(); };
+        const deleteRecurring = (id) => { recurringBills = recurringBills.filter(b => b.id !== id); setSetting('recurring_bills', recurringBills); updateUI(); };
+
+        // --- Core Transaction ---
+        const saveTransaction = async (tx) => { await dbAction('add', tx); updateStreak(tx.date); await loadData(); updateUI(); };
+        
+        const openTransactionModal = async (type, existingTx = null, specificDate = null) => {
+            const isInc = type === 'income';
+            let dDate = specificDate || getFinancialDate();
+            let dAmt = '', dTit = '', dCat = 'أخرى';
+            
+            if(existingTx) { dAmt = existingTx.amount; dTit = existingTx.title; dCat = existingTx.category; dDate = existingTx.date; }
+
+            const { value: formValues } = await Swal.fire({
+                title: existingTx ? 'تعديل' : (isInc ? 'جالك كام؟' : 'صرفت إيه؟'),
+                html: `
+                    <input id="swal-date" type="date" value="${dDate}" class="swal-custom-input w-full p-3 mb-3 outline-none text-right">
+                    <input id="swal-amount" value="${dAmt}" class="swal-custom-input w-full p-3 mb-3 outline-none" placeholder="المبلغ" type="number">
+                    <input id="swal-title" value="${dTit}" class="swal-custom-input w-full p-3 mb-3 outline-none" placeholder="السبب">
+                    ${isInc ? '' : `<select id="swal-cat" class="swal-custom-input w-full p-3 outline-none"><option value="أكل ومشاريب" ${dCat==='أكل ومشاريب'?'selected':''}>أكل ومشاريب</option><option value="مواصلات" ${dCat==='مواصلات'?'selected':''}>مواصلات</option><option value="قهوة ومزاج" ${dCat==='قهوة ومزاج'?'selected':''}>قهوة ومزاج</option><option value="فواتير" ${dCat==='فواتير'?'selected':''}>فواتير</option><option value="أخرى" ${dCat==='أخرى'?'selected':''}>أخرى</option></select>`}
+                `,
+                showCancelButton: true, showDenyButton: !!existingTx,
+                confirmButtonText: 'حفظ', cancelButtonText: 'إلغاء', denyButtonText: 'حذف',
+                customClass: { popup: 'swal-custom-popup', confirmButton: isInc ? 'btn btn-primary' : 'btn btn-accent', denyButton: 'btn btn-surface ml-2 text-accent', cancelButton: 'btn btn-surface' }, buttonsStyling: false,
+                preConfirm: () => {
+                    const amt = document.getElementById('swal-amount').value;
+                    const tit = document.getElementById('swal-title').value;
+                    const dat = document.getElementById('swal-date').value;
+                    if (!amt || !tit || !dat) { Swal.showValidationMessage('كمل البيانات يا ريس'); return false; }
+                    return { amount: amt, title: tit, date: dat, category: isInc ? 'دخل' : document.getElementById('swal-cat').value };
+                }
+            });
+
+            if (formValues) {
+                const txData = { amount: formValues.amount, type: type, category: formValues.category, title: formValues.title, date: formValues.date, timestamp: existingTx ? existingTx.timestamp : Date.now() };
+                if (existingTx) { txData.id = existingTx.id; await dbAction('put', txData); } 
+                else { await dbAction('add', txData); updateStreak(txData.date); }
+                await loadData(); updateUI();
+                if(!document.getElementById('report-invoice-view').classList.contains('hidden')) renderInvoice(currentReportMode, window.lastOpenedReport); // Refresh report
+            } else if (existingTx && Swal.getPopup().querySelector('.swal2-deny:hover')) {
+                await dbAction('delete', existingTx.id); await loadData(); updateUI();
+                renderInvoice(currentReportMode, window.lastOpenedReport);
+            }
+        };
+
+        // --- Advanced Reports (Days, Weeks, Months) ---
+        const switchReportTab = (mode) => {
+            currentReportMode = mode;
+            ['days', 'weeks', 'months'].forEach(m => {
+                const btn = document.getElementById(`btn-rep-${m}`);
+                if(m === mode) { btn.className = 'btn flex-1 bg-bg text-primary shadow-inner'; } 
+                else { btn.className = 'btn flex-1 btn-surface text-textMuted'; }
+            });
+            backToReportsList();
+            generateList(mode);
+        };
+
+        const generateList = (mode) => {
+            const listEl = document.getElementById('reports-list');
+            listEl.innerHTML = '';
+            const today = dayjs();
+
+            if (mode === 'days') {
+                listEl.className = 'grid-reports mb-6'; // تطبيق الـ Grid
+                const daysInMonth = today.daysInMonth();
+                let htmlStr = '';
+                for(let i=daysInMonth; i>=1; i--) {
+                    const d = today.date(i).format('YYYY-MM-DD');
+                    const dayNum = i;
+                    const dayName = today.date(i).format('dddd').split(' ')[0]; // اسم اليوم
+                    const txs = appState.transactions.filter(t => t.date === d);
+                    const hasData = txs.length > 0;
+                    const borderStyle = hasData ? 'border-color: var(--primary-color); background: rgba(0,230,118,0.05);' : '';
+                    
+                    htmlStr += `<div onclick="openInvoice('days', '${d}')" class="grid-item-report" style="${borderStyle}">
+                        <span class="text-xl font-black number-font text-textMain">${dayNum}</span>
+                        <span class="text-[10px] text-textMuted mt-1">${dayName}</span>
+                        ${hasData ? `<div class="absolute top-2 right-2 w-2 h-2 rounded-full bg-primary shadow-[0_0_5px_var(--primary-color)]"></div>` : ''}
+                    </div>`;
+                }
+                listEl.innerHTML = htmlStr;
+            } else if (mode === 'weeks') {
+                listEl.className = 'grid-reports mb-6'; // تطبيق الـ Grid
+                let htmlStr = '';
+                // إظهار آخر 12 أسبوع حقيقيين لتجنب تداخل الشهور
+                for(let i=0; i<12; i++) {
+                    const startOfWeek = today.subtract(i, 'week').startOf('week');
+                    const endOfWeek = today.subtract(i, 'week').endOf('week');
+                    const identifier = `${startOfWeek.format('YYYY-MM-DD')}_${endOfWeek.format('YYYY-MM-DD')}`;
+                    
+                    const hasData = appState.transactions.some(t => dayjs(t.date).isSameOrAfter(startOfWeek) && dayjs(t.date).isSameOrBefore(endOfWeek));
+                    const borderStyle = hasData ? 'border-color: var(--secondary-color); background: rgba(108, 99, 255, 0.05);' : '';
+
+                    htmlStr += `<div onclick="openInvoice('weeks', '${identifier}')" class="grid-item-report" style="${borderStyle}">
+                        <span class="text-xs font-bold text-textMain mb-1">أسبوع</span>
+                        <span class="text-[11px] text-textMuted number-font">${startOfWeek.format('D/M')}</span>
+                        <span class="text-[11px] text-textMuted number-font">لـ ${endOfWeek.format('D/M')}</span>
+                        ${hasData ? `<div class="absolute top-2 right-2 w-2 h-2 rounded-full bg-secondary shadow-[0_0_5px_var(--secondary-color)]"></div>` : ''}
+                    </div>`;
+                }
+                listEl.innerHTML = htmlStr;
+            } else if (mode === 'months') {
+                listEl.className = 'flex flex-col gap-2 mb-6'; // الشهور ترجع لنظام القائمة العادية
+                for(let i=11; i>=0; i--) {
+                    const m = today.month(i).format('YYYY-MM');
+                    const title = today.month(i).format('MMMM YYYY');
+                    const txs = appState.transactions.filter(t => t.date.startsWith(m));
+                    const hasData = txs.length > 0;
+                    
+                    listEl.innerHTML += `<div onclick="openInvoice('months', '${m}')" class="list-item-report">
+                        <div><span class="font-bold">${title}</span> ${hasData ? `<span class="text-xs bg-primary/20 text-primary px-2 rounded-full mr-2">${txs.length} حركة</span>` : ''}</div>
+                        <i class="fa-solid fa-chevron-left text-textMuted"></i>
+                    </div>`;
+                }
+            }
+        };
+
+        const openInvoice = (mode, identifier) => {
+            document.getElementById('reports-list').classList.add('hidden');
+            document.getElementById('report-invoice-view').classList.remove('hidden');
+            window.lastOpenedReport = identifier;
+            renderInvoice(mode, identifier);
+        };
+
+        const backToReportsList = () => {
+            document.getElementById('report-invoice-view').classList.add('hidden');
+            document.getElementById('reports-list').classList.remove('hidden');
+        };
+
+        const renderInvoice = (mode, identifier) => {
+            const container = document.getElementById('report-container');
+            let filteredTxs = [];
+            let title = '';
+            let targetDateForAdd = dayjs().format('YYYY-MM-DD');
+
+            if(mode === 'days') {
+                filteredTxs = appState.transactions.filter(t => t.date === identifier);
+                title = dayjs(identifier).format('DD MMMM YYYY');
+                targetDateForAdd = identifier;
+            } else if (mode === 'weeks') {
+                // الفك الجديد لتشفير الأسابيع
+                const [startStr, endStr] = identifier.split('_');
+                const startD = dayjs(startStr);
+                const endD = dayjs(endStr);
+                filteredTxs = appState.transactions.filter(t => dayjs(t.date).isSameOrAfter(startD) && dayjs(t.date).isSameOrBefore(endD));
+                title = `من ${startD.format('D/M')} لـ ${endD.format('D/M')}`;
+                targetDateForAdd = startD.format('YYYY-MM-DD');
+            } else if (mode === 'months') {
+                filteredTxs = appState.transactions.filter(t => t.date.startsWith(identifier));
+                title = dayjs(identifier + '-01').format('MMMM YYYY');
+                targetDateForAdd = identifier + '-01';
+            }
+
+            let incTotal = 0, expTotal = 0;
+            let incHtml = '', expHtml = '';
+
+            filteredTxs.forEach(t => {
+                const isInc = t.type === 'income';
+                if(isInc) incTotal += Number(t.amount); else expTotal += Number(t.amount);
+                
+                // تصميم جديد بيفصل التعديل والحذف بشكل واضح (Feedback Loop + Fitts's Law)
+                const itemHtml = `<div class="receipt-item flex-col gap-2 cursor-default">
+                    <div class="flex justify-between w-full">
+                        <span class="font-bold">${escapeHTML(t.title)} <span class="text-[10px] text-gray-400 font-normal">(${t.date.slice(-2)})</span></span>
+                        <span class="number-font font-bold ${isInc ? 'text-green-600' : 'text-red-600'}">${t.amount} ج</span>
+                    </div>
+                    <div class="flex justify-end gap-3 border-t border-gray-100 pt-1 mt-1">
+                        <button onclick='triggerEditById(${t.id})' class="text-xs text-blue-500 hover:text-blue-700 font-bold px-2 py-1 bg-blue-50 rounded"><i class="fa-solid fa-pen"></i> تعديل</button>
+                        <button onclick='deleteTransactionFromInvoice(${t.id})' class="text-xs text-red-500 hover:text-red-700 font-bold px-2 py-1 bg-red-50 rounded"><i class="fa-solid fa-trash"></i> حذف</button>
+                    </div>
+                </div>`;
+                if(isInc) incHtml += itemHtml; else expHtml += itemHtml;
+            });
+
+            // حساب الرصيد المتراكم لحد تاريخ نهاية الفاتورة فقط! بالاعتماد على الأرقام (Timestamp) لتفادي أي أعطال
+            let periodEndDate;
+            if (mode === 'days') periodEndDate = dayjs(identifier).endOf('day').valueOf();
+            else if (mode === 'weeks') periodEndDate = dayjs(identifier.split('_')[1]).endOf('day').valueOf();
+            else if (mode === 'months') periodEndDate = dayjs(identifier + '-01').endOf('month').valueOf();
+
+            const historicalBalance = appState.transactions
+                .filter(t => dayjs(t.date).valueOf() <= periodEndDate)
+                .reduce((acc, t) => t.type === 'income' ? acc + Number(t.amount) : acc - Number(t.amount), 0);
+
+            container.innerHTML = `
+                <div class="receipt" id="current-receipt">
+                    <div class="text-center mb-6">
+                        <h2 class="font-black text-2xl text-gray-800">جيبك</h2>
+                        <p class="text-xs text-gray-500 font-bold mb-1">فاتورة مفصلة</p>
+                        <p class="text-sm font-bold bg-gray-100 p-1 rounded inline-block">${title}</p>
+                    </div>
+                    
+                    ${incHtml ? `<div class="mb-4"><h3 class="text-xs text-gray-400 mb-2 border-b border-gray-200 pb-1">الدخل في الفترة دي</h3>${incHtml}</div>` : ''}
+                    ${expHtml ? `<div class="mb-4"><h3 class="text-xs text-gray-400 mb-2 border-b border-gray-200 pb-1">المصاريف في الفترة دي</h3>${expHtml}</div>` : ''}
+                    ${!incHtml && !expHtml ? `<p class="text-center text-gray-400 my-8 font-bold">مفيش أي حركات متسجلة هنا لسه.</p>` : ''}
+                    
+                    <div class="receipt-total text-gray-500 mt-4 border-t-2 border-dashed border-gray-400 pt-2 text-sm font-normal"><span>إجمالي الدخل في الفاتورة:</span><span class="number-font text-green-600 font-bold">${incTotal} ج</span></div>
+                    <div class="receipt-total text-gray-500 mt-1 text-sm font-normal"><span>إجمالي الصرف في الفاتورة:</span><span class="number-font text-red-600 font-bold">${expTotal} ج</span></div>
+                    
+                    <div class="flex flex-col justify-center items-center bg-gray-900 text-white p-4 rounded-lg mt-6 shadow-lg">
+                        <span class="text-xs text-gray-300 mb-1">صافي رصيدك الكلي في نهاية الفترة دي</span>
+                        <span class="font-black text-3xl number-font text-primary">${historicalBalance} ج</span>
+                    </div>
+                </div>
+                
+                <div class="flex gap-2 mt-4">
+                    <button onclick="downloadReceipt()" class="btn btn-secondary flex-1 shadow-lg gap-2 text-sm">
+                        <i class="fa-solid fa-download"></i> نزل صورة
+                    </button>
+                    <button onclick="openTransactionModal('expense', null, '${targetDateForAdd}')" class="btn btn-surface flex-1 gap-2 text-sm border border-white/10">
+                        <i class="fa-solid fa-plus"></i> إضافة قديمة
+                    </button>
+                </div>
+            `;
+        };
+        
+        // دوال إضافية لحذف الفاتورة والتعديل الآمن
+        const deleteTransactionFromInvoice = async (id) => {
+            const { isConfirmed } = await Swal.fire({
+                title: 'هتمسح الحركة دي بجد؟',
+                text: 'الفلوس هترجع تتظبط في جيبك بشكل فوري.',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'أيوة امسح',
+                cancelButtonText: 'لأ استنى',
+                customClass: { popup: 'swal-custom-popup', confirmButton: 'btn btn-accent', cancelButton: 'btn btn-surface' },
+                buttonsStyling: false
+            });
+            
+            if(isConfirmed) {
+                await dbAction('delete', id);
+                await loadData();
+                updateUI();
+                renderInvoice(currentReportMode, window.lastOpenedReport);
+                Swal.fire({icon: 'success', title: 'اتمسحت!', timer: 1000, showConfirmButton: false, customClass: {popup: 'swal-custom-popup'}});
+            }
+        };
+
+        const triggerEdit = (txObj) => { openTransactionModal(txObj.type, txObj); };
+        const triggerEditById = (id) => { 
+            const tx = appState.transactions.find(t => t.id === id); 
+            if(tx) triggerEdit(tx); 
+        };
+
+        const downloadReceipt = async () => {
+            if (typeof html2canvas === 'undefined') {
+                Swal.fire({title: 'بنجهز الصورة...', allowOutsideClick: false, didOpen: () => Swal.showLoading(), customClass: {popup: 'swal-custom-popup'}});
+                await new Promise(resolve => {
+                    const script = document.createElement('script');
+                    script.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+                    script.onload = resolve;
+                    document.head.appendChild(script);
+                });
+                Swal.close();
+            }
+            const el = document.getElementById('current-receipt');
+            html2canvas(el, { backgroundColor: '#ffffff', scale: 2 }).then(canvas => {
+                const link = document.createElement('a');
+                link.download = `Geebak_Receipt_${dayjs().format('YYYYMMDD_HHmm')}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+            });
+        };
+
+        // --- Settings & Initial Load ---
+        const saveSettings = () => {
+            setSetting('salary', document.getElementById('setting-salary').value);
+            setSetting('payday', document.getElementById('setting-payday').value);
+            Swal.fire({icon: 'success', title: 'اتحفظت!', timer: 1000, showConfirmButton: false, customClass: {popup: 'swal-custom-popup'}});
+        };
+
+        // --- النسخ الاحتياطي والاسترداد ---
+        const exportBackup = async () => {
+            try {
+                const txs = await dbAction('get');
+                const backupData = {
+                    version: 1,
+                    timestamp: Date.now(),
+                    settings: {
+                        salary: getSetting('salary', 0),
+                        payday: getSetting('payday', 1),
+                        quick_adds: quickAdds,
+                        recurring_bills: recurringBills,
+                        onboarded: getSetting('onboarded', false),
+                        streak_data: getSetting('streak_data', streakData)
+                    },
+                    transactions: txs
+                };
+                
+                const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(backupData));
+                const dlAnchorElem = document.createElement('a');
+                dlAnchorElem.setAttribute("href", dataStr);
+                dlAnchorElem.setAttribute("download", `Geebak_Backup_${dayjs().format('YYYY-MM-DD')}.json`);
+                dlAnchorElem.click();
+                Swal.fire({icon: 'success', title: 'تم حفظ النسخة بنجاح!', timer: 1500, showConfirmButton: false, customClass: {popup: 'swal-custom-popup'}});
+            } catch (error) {
+                console.error("Backup Error:", error);
+                Swal.fire({icon: 'error', title: 'حصلت مشكلة في الباك أب', customClass: {popup: 'swal-custom-popup'}});
+            }
+        };
+
+        const triggerImport = () => document.getElementById('backup-file-input').click();
+
+        const importBackup = async (event) => {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                try {
+                    const importedData = JSON.parse(e.target.result);
+                    if(!importedData.transactions || !importedData.settings) throw new Error("ملف غير صالح");
+                    
+                    const { isConfirmed } = await Swal.fire({ 
+                        title: 'هنمسح القديم ونركب الجديد', 
+                        text: "عملية الاسترداد هتمسح كل الداتا اللي موجودة دلوقتي وتحط اللي في الملف، متأكد يا ريس؟", 
+                        icon: 'warning', showCancelButton: true, confirmButtonText: 'أيوة، ركب النسخة', cancelButtonText: 'إلغاء',
+                        customClass: { popup: 'swal-custom-popup', confirmButton: 'btn btn-primary', cancelButton: 'btn btn-surface' }
+                    });
+
+                    if(isConfirmed) {
+                        Swal.fire({title: 'بنركب الداتا...', allowOutsideClick: false, didOpen: () => Swal.showLoading(), customClass: {popup: 'swal-custom-popup'}});
+                        
+                        // تركيب الإعدادات
+                        setSetting('salary', importedData.settings.salary);
+                        setSetting('payday', importedData.settings.payday);
+                        setSetting('quick_adds', importedData.settings.quick_adds);
+                        setSetting('recurring_bills', importedData.settings.recurring_bills);
+                        setSetting('onboarded', importedData.settings.onboarded);
+                        if(importedData.settings.streak_data) setSetting('streak_data', importedData.settings.streak_data);
+                        
+                        // تركيب قاعدة البيانات
+                        await dbAction('clear');
+                        for(let tx of importedData.transactions) { await dbAction('add', tx); }
+                        
+                        Swal.fire({icon: 'success', title: 'عاش! الداتا رجعت', text: 'هنعمل ريفرش سريع عشان كل حاجة تشتغل.', timer: 2000, showConfirmButton: false, customClass: {popup: 'swal-custom-popup'}})
+                        .then(() => window.location.reload());
+                    }
+                } catch (error) {
+                    console.error("Import Error:", error);
+                    Swal.fire({icon: 'error', title: 'الملف ده مضروب أو مش بتاع جيبك!', customClass: {popup: 'swal-custom-popup'}});
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = ''; // Reset
+        };
+
+        // --- بصمة جيبك (Smart Onboarding) ---
+        let obData = { workType: 'salary', lifestyle: [] };
+
+        const updateObProgress = (step) => {
+            const pct = (step / 5) * 100;
+            document.getElementById('ob-progress-bar').style.width = `${pct}%`;
+        };
+
+        const nextObStep = (current) => {
+            const next = current + 1;
+            
+            // Validation step 2
+            if(current === 2) {
+                if(obData.workType === 'salary') {
+                    const sal = document.getElementById('ob-salary').value;
+                    const pay = document.getElementById('ob-payday').value;
+                    if(!sal || !pay) return Swal.fire({icon: 'warning', title: 'كمل الأرقام يا كبير', customClass: {popup: 'swal-custom-popup'}});
+                } else {
+                    const cash = document.getElementById('ob-current-cash').value;
+                    if(!cash) return Swal.fire({icon: 'warning', title: 'حط الرصيد اللي هنبدأ بيه', customClass: {popup: 'swal-custom-popup'}});
+                }
+            }
+
+            // Haptic
+            if (navigator.vibrate) navigator.vibrate(50);
+
+            // GSAP Transition
+            gsap.to(`#ob-step-${current}`, { opacity: 0, y: -30, duration: 0.3, onComplete: () => {
+                document.getElementById(`ob-step-${current}`).classList.remove('active');
+                const nextEl = document.getElementById(`ob-step-${next}`);
+                nextEl.classList.add('active');
+                gsap.fromTo(nextEl, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.4, ease: "power2.out" });
+                updateObProgress(next);
+            }});
+        };
+
+        const setWorkType = (type) => {
+            obData.workType = type;
+            if(type === 'salary') {
+                document.getElementById('btn-type-salary').classList.replace('border-transparent', 'border-primary');
+                document.getElementById('btn-type-salary').classList.add('bg-primary/10');
+                document.getElementById('btn-type-freelance').classList.replace('border-secondary', 'border-transparent');
+                document.getElementById('btn-type-freelance').classList.remove('bg-secondary/10');
+                document.getElementById('ob-salary-area').classList.remove('hidden');
+                document.getElementById('ob-freelance-area').classList.add('hidden');
+            } else {
+                document.getElementById('btn-type-freelance').classList.replace('border-transparent', 'border-secondary');
+                document.getElementById('btn-type-freelance').classList.add('bg-secondary/10');
+                document.getElementById('btn-type-salary').classList.replace('border-primary', 'border-transparent');
+                document.getElementById('btn-type-salary').classList.remove('bg-primary/10');
+                document.getElementById('ob-freelance-area').classList.remove('hidden');
+                document.getElementById('ob-salary-area').classList.add('hidden');
+            }
+            if (navigator.vibrate) navigator.vibrate(30);
+        };
+
+        const toggleLifestyle = (el, name, icon) => {
+            el.classList.toggle('selected');
+            if (el.classList.contains('selected')) {
+                obData.lifestyle.push({name, icon});
+                if (navigator.vibrate) navigator.vibrate([20, 40, 20]);
+            } else {
+                obData.lifestyle = obData.lifestyle.filter(t => t.name !== name);
+                if (navigator.vibrate) navigator.vibrate(20);
+            }
+        };
+
+        const addObBillRow = () => {
+            const container = document.getElementById('ob-bills-container');
+            const div = document.createElement('div');
+            div.className = 'flex gap-2 mb-3';
+            div.innerHTML = `<input type="text" class="ob-bill-name bg-bg border border-white/10 rounded-btn px-4 py-3 flex-1 outline-none text-sm" placeholder="اسم الفاتورة"><input type="number" class="ob-bill-amount bg-bg border border-white/10 rounded-btn px-4 py-3 w-1/3 outline-none text-sm" placeholder="بكام؟">`;
+            container.appendChild(div);
+        };
+
+        const finishOnboarding = async () => {
+            updateObProgress(5);
+            gsap.to(`#ob-step-4`, { opacity: 0, y: -30, duration: 0.3, onComplete: () => {
+                document.getElementById(`ob-step-4`).classList.remove('active');
+                document.getElementById(`ob-step-5`).classList.add('active');
+                gsap.fromTo(`#ob-step-5`, { opacity: 0 }, { opacity: 1, duration: 0.4 });
+                processOnboardingData();
+            }});
+        };
+
+        const processOnboardingData = async () => {
+            // 1. معالجة الدخل والرصيد
+            let initialBalance = 0;
+            if(obData.workType === 'salary') {
+                const sal = document.getElementById('ob-salary').value;
+                const pay = document.getElementById('ob-payday').value;
+                setSetting('salary', sal);
+                setSetting('payday', pay);
+                initialBalance = Number(sal);
+            } else {
+                const cash = document.getElementById('ob-current-cash').value;
+                setSetting('salary', 0); // بدون مرتب ثابت
+                setSetting('payday', 1); // ديفولت
+                initialBalance = Number(cash);
+                // تسجيل أول دخل لو اختار عمل حر عشان البوصلة تشتغل
+                await dbAction('add', { amount: cash, type: 'income', category: 'دخل مبدئي', title: 'رصيد البداية', date: dayjs().format('YYYY-MM-DD'), timestamp: Date.now() });
+            }
+
+            // 2. معالجة الفواتير
+            const billNames = document.querySelectorAll('.ob-bill-name');
+            const billAmts = document.querySelectorAll('.ob-bill-amount');
+            let totalBills = 0;
+            let tempBills = [];
+            for(let i=0; i<billNames.length; i++) {
+                if(billNames[i].value && billAmts[i].value) {
+                    tempBills.push({ id: Date.now()+i, name: billNames[i].value, amount: billAmts[i].value, isPaid: false });
+                    totalBills += Number(billAmts[i].value);
+                }
+            }
+            if(tempBills.length > 0) { recurringBills = tempBills; setSetting('recurring_bills', recurringBills); }
+
+            // 3. توليد الزراير السريعة (8 زراير)
+            let newQuickAdds = [];
+            let currentId = 1;
+            // الأساسيات
+            newQuickAdds.push({ id: currentId++, name: 'أخرى', icon: 'fa-bolt' });
+            
+            // إضافة اختيارات اللايف ستايل
+            obData.lifestyle.forEach(l => {
+                if(newQuickAdds.length < 8) newQuickAdds.push({ id: currentId++, name: l.name.split(' ')[0], icon: l.icon });
+            });
+            
+            // التكملة للوصول لـ 8 لو اختار قليل
+            const fallbacks = [
+                {name: 'أكل', icon: 'fa-burger'}, {name: 'مواصلات', icon: 'fa-car'}, 
+                {name: 'فواتير', icon: 'fa-file-invoice'}, {name: 'سوبرماركت', icon: 'fa-basket-shopping'},
+                {name: 'صيدلية', icon: 'fa-pills'}, {name: 'قهوة', icon: 'fa-mug-hot'}, {name: 'صدقة', icon: 'fa-hand-holding-heart'}
+            ];
+            for(let f of fallbacks) {
+                if(newQuickAdds.length >= 8) break;
+                if(!newQuickAdds.find(q => q.name === f.name)) { newQuickAdds.push({ id: currentId++, name: f.name, icon: f.icon }); }
+            }
+            quickAdds = newQuickAdds;
+            setSetting('quick_adds', quickAdds);
+
+            // 4. الحساب الختامي
+            const netBalance = initialBalance - totalBills;
+            const daysLeft = obData.workType === 'salary' ? (dayjs().daysInMonth() - dayjs().date() || 1) : 30; // لو حر بنقسم على شهر ديفولت
+            let safeLimit = daysLeft > 0 ? Math.floor(netBalance / daysLeft) : netBalance;
+            if (safeLimit < 0) safeLimit = 0;
+
+            // تحديث الداتا الأساسية والـ UI في الخلفية
+            await loadData();
+            updateUI();
+            document.getElementById('setting-salary').value = getSetting('salary', '');
+            document.getElementById('setting-payday').value = getSetting('payday', '1');
+
+            // 5. الأنيميشن الأخير
+            setTimeout(() => {
+                document.getElementById('ob-loader').classList.add('hidden');
+                document.getElementById('ob-reveal').classList.replace('hidden', 'flex');
+                
+                // عداد الرقم
+                const limitEl = document.getElementById('ob-safe-limit');
+                gsap.fromTo(limitEl, { innerHTML: 0 }, { innerHTML: safeLimit, duration: 1.5, snap: { innerHTML: 1 }, ease: "power2.out", onUpdate: function() { limitEl.innerText = this.targets()[0].innerHTML; } });
+                
+                // حفظ إن الإعداد انتهى
+                setSetting('onboarded', true);
+            }, 2500);
+        };
+
+        const closeOnboarding = () => {
+            gsap.to('#onboarding-overlay', { opacity: 0, duration: 0.5, onComplete: () => {
+                document.getElementById('onboarding-overlay').style.display = 'none';
+                document.getElementById('ob-progress-container').style.display = 'none';
+                document.getElementById('app-container').style.display = 'block';
+                // ضفنا clearProps عشان نمسح تأثير الـ transform بعد ما الأنيميشن يخلص، فالشريط ينزل مكانه
+                gsap.fromTo('#app-container', {opacity: 0, scale: 0.95}, {opacity: 1, scale: 1, duration: 0.5, ease: "back.out(1.2)", clearProps: "transform"});
+            }});
+        };
+
+        const clearAllData = async () => {
+            const { isConfirmed } = await Swal.fire({ 
+                title: 'هتمسح كل حاجة بجد؟', 
+                text: "القرار ده هيمسح الفلوس، السجل، الفواتير، والإعدادات كلها من جذورها وهيرجع التطبيق كأنه لسه نازل حالا. مفيش تراجع!", 
+                icon: 'warning', 
+                showCancelButton: true, 
+                confirmButtonText: 'أيوة، فرمت كل حاجة', 
+                cancelButtonText: 'لأ، رجعني',
+                customClass: { popup: 'swal-custom-popup', confirmButton: 'btn btn-accent', cancelButton: 'btn btn-surface' }
+            });
+            
+            if(isConfirmed) { 
+                // 1. مسح الإعدادات من التخزين المحلي (Local Storage)
+                localStorage.clear();
+                
+                // 2. تفريغ الجداول من الداتا تماماً لضمان المسح لو حصل أي تعليق
+                await dbAction('clear');
+                
+                // 3. إغلاق الاتصال الحالي عشان المتصفح ميعملش بلوك (Block)
+                if (db) db.close();
+                
+                // 4. طلب حذف قاعدة البيانات من جذورها
+                const req = indexedDB.deleteDatabase(DB_NAME);
+                
+                // 5. دالة بتعمل ريفرش إجباري نظيف للصفحة (بتمسح أي هاش أو كاش من الرابط)
+                const forceReload = () => { window.location.href = window.location.href.split('#')[0]; };
+                
+                // 6. ربط الريفرش بكل الحالات الممكنة
+                req.onsuccess = forceReload;
+                req.onblocked = forceReload;
+                req.onerror = forceReload;
+                
+                // 7. خط دفاع أخير: ريفرش إجباري بعد نص ثانية لو كل اللي فوق معملش حاجة
+                setTimeout(forceReload, 500); 
+            }
+        };
+
+        // --- قسم الصافي المتوقع ---
+        const renderExpectedView = () => {
+            document.getElementById('expected-current-balance').innerText = `${appState.balance} ج`;
+            const listEl = document.getElementById('expected-list');
+            listEl.innerHTML = '';
+            
+            let totalExpectedExp = 0;
+            expectedExpensesList.forEach(e => {
+                totalExpectedExp += Number(e.amount);
+                listEl.innerHTML += `
+                    <div class="flex justify-between items-center bg-surface p-2 rounded border border-white/5">
+                        <span class="text-sm">${escapeHTML(e.name)}</span>
+                        <div class="flex items-center gap-3">
+                            <span class="text-accent font-bold number-font">${e.amount} ج</span>
+                            <button onclick="removeExpectedExpense(${e.id})" class="text-textMuted"><i class="fa-solid fa-times"></i></button>
+                        </div>
+                    </div>
+                `;
+            });
+
+            if(expectedExpensesList.length === 0) {
+                listEl.innerHTML = `<p class="text-xs text-textMuted text-center">مفيش مصاريف متوقعة ضفتها لسه.</p>`;
+                document.getElementById('expected-receipt-area').innerHTML = '';
+                return;
+            }
+
+            const netAfterExpected = appState.balance - totalExpectedExp;
+            const unpaidBillsTotal = recurringBills.filter(b => !b.isPaid).reduce((acc, b) => acc + Number(b.amount), 0);
+            
+            // رسم فاتورة التوقعات
+            document.getElementById('expected-receipt-area').innerHTML = `
+                <div class="receipt mt-6" id="expected-receipt">
+                    <div class="text-center mb-4">
+                        <h2 class="font-black text-xl text-gray-800">فاتورة التوقعات</h2>
+                        <p class="text-xs text-gray-500 font-bold mb-1">الرصيد الفعلي الحالي: ${appState.balance} ج</p>
+                    </div>
+                    <div class="mb-4 border-t border-gray-200 pt-2">
+                        <h3 class="text-xs text-gray-400 mb-2">اللي ناوي تصرفه:</h3>
+                        ${expectedExpensesList.map(e => `
+                            <div class="flex justify-between border-b border-gray-100 py-1 text-sm text-gray-700">
+                                <span>${e.name}</span><span class="text-red-600 font-bold">${e.amount} ج</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                    ${unpaidBillsTotal > 0 ? `<p class="text-[10px] text-red-500 text-center font-bold mb-2 p-1 bg-red-50 rounded">⚠️ خلي بالك: مخصمناش لسه فواتيرك المتكررة (${unpaidBillsTotal} ج)</p>` : ''}
+                    <div class="flex flex-col justify-center items-center bg-primary text-[#0F111A] p-4 rounded-lg mt-4 shadow-lg">
+                        <span class="text-xs font-bold mb-1 opacity-80">الصافي اللي هيفضل في جيبك</span>
+                        <span class="font-black text-3xl number-font">${netAfterExpected} ج</span>
+                    </div>
+                </div>
+                <button onclick="downloadHtmlAsImage('expected-receipt', 'Geebak_Expected')" class="btn btn-primary w-full mt-4 gap-2 shadow-lg shadow-primary/20">
+                    <i class="fa-solid fa-download"></i> نزل صورة للفاتورة
+                </button>
+            `;
+        };
+
+        const addExpectedExpense = async () => {
+            const { value: form } = await Swal.fire({
+                title: 'هتصرف إيه قريب؟',
+                html: `<input id="exp-name" class="swal-custom-input w-full p-3 mb-3" placeholder="اسم المصروف"><input id="exp-amt" type="number" class="swal-custom-input w-full p-3" placeholder="المبلغ">`,
+                focusConfirm: false, showCancelButton: true, confirmButtonText: 'ضيف', cancelButtonText: 'إلغاء',
+                preConfirm: () => {
+                    const name = document.getElementById('exp-name').value;
+                    const amount = document.getElementById('exp-amt').value;
+                    if (!name || !amount) {
+                        Swal.showValidationMessage('لازم تكتب اسم المصروف والمبلغ يا ريس!');
+                        return false;
+                    }
+                    return { name, amount };
+                },
+                customClass: { popup: 'swal-custom-popup', confirmButton: 'btn btn-primary', cancelButton: 'btn btn-surface' }, buttonsStyling: false
+            });
+            if(form && form.name && form.amount) {
+                expectedExpensesList.push({ id: Date.now(), name: form.name, amount: form.amount });
+                renderExpectedView();
+            }
+        };
+
+        const removeExpectedExpense = (id) => { expectedExpensesList = expectedExpensesList.filter(e => e.id !== id); renderExpectedView(); };
+
+        // --- قسم الحسابات المستقلة ---
+        const renderCalcView = () => {
+            document.getElementById('calc-capital-display').innerText = calcData.capital;
+            if(calcData.capital > 0) document.getElementById('calc-workspace').classList.remove('hidden');
+            else { document.getElementById('calc-workspace').classList.add('hidden'); document.getElementById('calc-receipt-area').innerHTML = ''; return; }
+
+            const listEl = document.getElementById('calc-list');
+            listEl.innerHTML = '';
+            
+            let totalCalcExp = 0;
+            calcData.expenses.forEach(e => {
+                totalCalcExp += Number(e.amount);
+                listEl.innerHTML += `
+                    <div class="flex justify-between items-center bg-surface p-2 rounded border border-white/5 text-sm">
+                        <span>${e.name}</span>
+                        <div class="flex items-center gap-3">
+                            <span class="text-accent font-bold number-font">${e.amount} ج</span>
+                            <button onclick="removeCalcExpense(${e.id})" class="text-textMuted"><i class="fa-solid fa-times"></i></button>
+                        </div>
+                    </div>
+                `;
+            });
+
+            if(calcData.expenses.length === 0) listEl.innerHTML = `<p class="text-xs text-textMuted text-center">مفيش مصاريف اتخصمت لسه.</p>`;
+
+            const calcRemaining = calcData.capital - totalCalcExp;
+
+            document.getElementById('calc-receipt-area').innerHTML = `
+                <div class="receipt mt-6" id="calc-receipt">
+                    <div class="text-center mb-4">
+                        <h2 class="font-black text-xl text-gray-800">حسبة مستقلة</h2>
+                        <p class="text-sm font-bold bg-gray-100 p-1 rounded inline-block">رأس المال: ${calcData.capital} ج</p>
+                    </div>
+                    ${calcData.expenses.length > 0 ? `
+                    <div class="mb-4 border-t border-gray-200 pt-2">
+                        <h3 class="text-xs text-gray-400 mb-2">المصاريف اللي اتخصمت:</h3>
+                        ${calcData.expenses.map(e => `
+                            <div class="flex justify-between border-b border-gray-100 py-1 text-sm text-gray-700">
+                                <span>${e.name}</span><span class="text-red-600 font-bold">${e.amount} ج</span>
+                            </div>
+                        `).join('')}
+                    </div>` : ''}
+                    <div class="flex flex-col justify-center items-center bg-gray-900 text-white p-4 rounded-lg mt-4 shadow-lg">
+                        <span class="text-xs text-gray-300 mb-1">المتبقي من المبلغ</span>
+                        <span class="font-black text-3xl number-font text-secondary">${calcRemaining} ج</span>
+                    </div>
+                </div>
+                <button onclick="downloadHtmlAsImage('calc-receipt', 'Geebak_Calc')" class="btn btn-secondary w-full mt-4 gap-2 shadow-lg shadow-secondary/20">
+                    <i class="fa-solid fa-download"></i> نزل صورة للحسبة
+                </button>
+            `;
+        };
+
+        const setCalcCapital = async () => {
+            const { value: cap } = await Swal.fire({
+                title: 'رأس المال كام؟', input: 'number',
+                showCancelButton: true, confirmButtonText: 'ابدأ احسب', cancelButtonText: 'إلغاء',
+                customClass: { popup: 'swal-custom-popup', input: 'swal-custom-input', confirmButton: 'btn btn-secondary', cancelButton: 'btn btn-surface' }, buttonsStyling: false
+            });
+            if(cap) { calcData.capital = Number(cap); calcData.expenses = []; renderCalcView(); }
+        };
+
+        const addCalcExpense = async () => {
+            const { value: form } = await Swal.fire({
+                title: 'هتخصم إيه؟',
+                html: `<input id="ce-name" class="swal-custom-input w-full p-3 mb-3" placeholder="اسم المصروف"><input id="ce-amt" type="number" class="swal-custom-input w-full p-3" placeholder="المبلغ">`,
+                focusConfirm: false, showCancelButton: true, confirmButtonText: 'اخصم', cancelButtonText: 'إلغاء',
+                preConfirm: () => {
+                    const name = document.getElementById('ce-name').value;
+                    const amount = document.getElementById('ce-amt').value;
+                    if (!name || !amount) {
+                        Swal.showValidationMessage('اكتب اسم الحاجة اللي هتتخصم ومبلغها!');
+                        return false;
+                    }
+                    return { name, amount };
+                },
+                customClass: { popup: 'swal-custom-popup', confirmButton: 'btn btn-accent', cancelButton: 'btn btn-surface' }, buttonsStyling: false
+            });
+            if(form && form.name && form.amount) {
+                calcData.expenses.push({ id: Date.now(), name: form.name, amount: form.amount });
+                renderCalcView();
+            }
+        };
+
+        const removeCalcExpense = (id) => { calcData.expenses = calcData.expenses.filter(e => e.id !== id); renderCalcView(); };
+
+        // --- دالة تحميل الصور المشتركة ---
+        const downloadHtmlAsImage = async (elementId, fileNamePrefix) => {
+            if (typeof html2canvas === 'undefined') {
+                Swal.fire({title: 'بنجهز الصورة...', allowOutsideClick: false, didOpen: () => Swal.showLoading(), customClass: {popup: 'swal-custom-popup'}});
+                await new Promise(resolve => {
+                    const script = document.createElement('script');
+                    script.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+                    script.onload = resolve;
+                    document.head.appendChild(script);
+                });
+                Swal.close();
+            }
+            const el = document.getElementById(elementId);
+            html2canvas(el, { backgroundColor: '#ffffff', scale: 2 }).then(canvas => {
+                const link = document.createElement('a');
+                link.download = `${fileNamePrefix}_${dayjs().format('YYYYMMDD_HHmm')}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+            });
+        };
+
+        const switchTab = (tab, el) => {
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active')); 
+            el.classList.add('active');
+            
+            // ضفنا هنا الأقسام الجديدة عشان تشتغل وتختفي مع الباقيين
+            ['home','stats','reports','expected','calculations','settings'].forEach(v => {
+                const view = document.getElementById(`view-${v}`);
+                if(v === tab) { 
+                    view.classList.remove('hidden'); 
+                    if(v === 'reports') switchReportTab('days'); 
+                    if(v === 'stats') initChart(); 
+                    if(v === 'expected') renderExpectedView();
+                } else {
+                    view.classList.add('hidden');
+                }
+            });
+        };
+
+        // Boot
+        document.addEventListener('DOMContentLoaded', async () => {
+            // خطوة أمان: تايمر 10 ثواني لو التطبيق معلق على شاشة البداية
+            const splashTimeout = setTimeout(() => {
+                const splash = document.getElementById('splash');
+                // لو شاشة التحميل لسه ظاهرة
+                if (splash && splash.style.display !== 'none') {
+                    // نتأكد إننا منضفناش الرسالة قبل كده
+                    if (!document.getElementById('splash-warning')) {
+                        const warning = document.createElement('p');
+                        warning.id = 'splash-warning';
+                        warning.className = 'text-accent font-bold mt-6 text-center px-4 bg-accent/10 p-3 rounded-btn border border-accent/20 animate-pulse';
+                        warning.innerText = 'الرجاء اغلاق التطبيق واعادة تشغيله ليعمل بشكل كامل';
+                        splash.appendChild(warning);
+                    }
+                }
+            }, 10000);
+
+            document.getElementById('setting-salary').value = getSetting('salary', '');
+            const pd = document.getElementById('setting-payday');
+            for(let i=1;i<=31;i++) pd.innerHTML += `<option value="${i}">${i}</option>`;
+            pd.value = getSetting('payday', '1');
+
+            try {
+                await initDB(); 
+                await loadData();
+                
+                checkStreakStatus();
+                renderStreakUI();
+                
+                let p = {v: 0};
+                gsap.to(p, { v: 100, duration: 1.5, onUpdate: () => document.getElementById('loader-fill').style.width = p.v+'%', onComplete: () => {
+                    gsap.to('#splash', { opacity: 0, duration: 0.5, onComplete: () => { 
+                        clearTimeout(splashTimeout); // بنلغي التايمر لو كله تمام عشان منستهلكش الذاكرة
+                        document.getElementById('splash').style.display='none'; 
+                        
+                        // التعديل الجديد: التحقق من بصمة جيبك (لو مستخدم جديد)
+                        if(!getSetting('onboarded', false)) {
+                            document.getElementById('ob-progress-container').style.display = 'block';
+                            document.getElementById('onboarding-overlay').style.display = 'block';
+                            updateObProgress(1);
+                        } else {
+                            // لو مستخدم قديم، يفتح الواجهة العادية
+                            document.getElementById('app-container').style.display='block'; 
+                            gsap.to('#app-container', {opacity:1}); 
+                            updateUI(); 
+                        }
+                    }});
+                }});
+            } catch (error) {
+                // لو حصل خطأ فوري في فتح قاعدة البيانات، نعرض الرسالة التحذيرية فوراً
+                console.error("مشكلة في التحميل:", error);
+                const splash = document.getElementById('splash');
+                if (splash && !document.getElementById('splash-warning')) {
+                    const warning = document.createElement('p');
+                    warning.id = 'splash-warning';
+                    warning.className = 'text-accent font-bold mt-6 text-center px-4 bg-accent/10 p-3 rounded-btn border border-accent/20 animate-pulse';
+                    warning.innerText = 'الرجاء اغلاق التطبيق واعادة تشغيله ليعمل بشكل كامل';
+                    splash.appendChild(warning);
+                }
+            }
+        });
+
+        // 🚀 PWA Setup: تسجيل الـ Service Worker 
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', async () => {
+                try {
+                    const reg = await navigator.serviceWorker.register('/sw.js');
+                    console.log('SW: شغال ومسيطر يا ريس! النطاق:', reg.scope);
+                } catch (error) {
+                    console.error('SW: حصل مشكلة في التشغيل:', error);
+                }
+            });
+        }
+
+        // 🎨 توليد الأيقونات بالـ Canvas برمجياً لكل المقاسات (للايفون والمتصفح)
+        const generatePWAIcons = () => {
+            const sizes = [72, 96, 128, 144, 152, 192, 384, 512];
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            
+            sizes.forEach(size => {
+                canvas.width = size;
+                canvas.height = size;
+                
+                // رسم الخلفية الكحلية
+                ctx.fillStyle = '#0F111A';
+                ctx.beginPath();
+                ctx.roundRect(0, 0, size, size, size * 0.2); 
+                ctx.fill();
+                
+                // حساب مقاسات المحفظة
+                const w = size * 0.6;
+                const h = size * 0.45;
+                const x = (size - w) / 2;
+                const y = (size - h) / 2;
+                
+                // جسم المحفظة الأخضر
+                ctx.fillStyle = '#00E676';
+                ctx.beginPath();
+                ctx.roundRect(x, y, w, h, size * 0.05);
+                ctx.fill();
+                
+                // جيب المحفظة الداخلي
+                ctx.fillStyle = '#1C1F2E'; 
+                ctx.beginPath();
+                ctx.roundRect(x + w * 0.65, y + h * 0.25, w * 0.35, h * 0.5, size * 0.04);
+                ctx.fill();
+                
+                // قفل المحفظة الدائري
+                ctx.fillStyle = '#00E676';
+                ctx.beginPath();
+                ctx.arc(x + w * 0.825, y + h * 0.5, size * 0.04, 0, Math.PI * 2);
+                ctx.fill();
+
+                const dataURL = canvas.toDataURL('image/png');
+                
+                // تركيب الأيقونات في الـ Head عشان الـ iOS وغيره
+                const link = document.createElement('link');
+                link.rel = 'apple-touch-icon';
+                link.sizes = `${size}x${size}`;
+                link.href = dataURL;
+                document.head.appendChild(link);
+            });
+            console.log('PWA: تم توليد وتركيب أيقونات التطبيق بالـ Canvas بنجاح!');
+        };
+        
+        // تشغيل التوليد بعد ما التطبيق يفتح عشان ميأثرش على سرعة البداية
+        window.addEventListener('load', generatePWAIcons);
+
+    </script>
+</body>
+</html>
