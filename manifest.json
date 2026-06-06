@@ -1,8 +1,8 @@
 {
   "name": "جيبك - مدير الميزانية",
   "short_name": "جيبك",
-  "description": "مسيطر على فلوسك وميزانيتك بسهولة وفي أي مكان، حتى لو مفيش نت.",
-  "start_url": "/",
+  "description": "تحكم في ميزانيتك بسهولة وخليك مسيطر على فلوسك",
+  "start_url": "./",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#0F111A",
@@ -11,15 +11,15 @@
   "dir": "rtl",
   "icons": [
     {
-      "src": "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='100' fill='%230F111A'/%3E%3Crect x='102' y='140' width='307' height='230' rx='25' fill='%2300E676'/%3E%3Crect x='302' y='198' width='107' height='115' rx='20' fill='%231C1F2E'/%3E%3Ccircle cx='355' cy='256' r='20' fill='%2300E676'/%3E%3C/svg%3E",
+      "src": "./icon-192.png",
       "sizes": "192x192",
-      "type": "image/svg+xml",
+      "type": "image/png",
       "purpose": "any maskable"
     },
     {
-      "src": "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='100' fill='%230F111A'/%3E%3Crect x='102' y='140' width='307' height='230' rx='25' fill='%2300E676'/%3E%3Crect x='302' y='198' width='107' height='115' rx='20' fill='%231C1F2E'/%3E%3Ccircle cx='355' cy='256' r='20' fill='%2300E676'/%3E%3C/svg%3E",
+      "src": "./icon-512.png",
       "sizes": "512x512",
-      "type": "image/svg+xml",
+      "type": "image/png",
       "purpose": "any maskable"
     }
   ]

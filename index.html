@@ -5,18 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>جيبك - مدير الميزانية</title>
     
-    <!-- إعدادات الـ PWA -->
-    <link rel="manifest" href="/manifest.json">
-    <meta name="theme-color" content="#00E676">
-    <meta name="mobile-web-app-capable" content="yes">
-    <meta name="application-name" content="جيبك">
-    
-    <!-- إعدادات iOS -->
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="جيبك">
-    <!-- الأيقونات لـ iOS هيتم توليدها برمجياً بالـ Canvas وتركيبها فوراً -->
-    
     <!-- الخطوط -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -137,6 +125,17 @@
         .sheet-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 5999; display: none; opacity: 0; transition: opacity 0.3s; }
         .sheet-overlay.open { display: block; opacity: 1; }
     </style>
+
+    <!-- PWA Meta Tags -->
+    <link rel="manifest" href="./manifest.json">
+    <meta name="theme-color" content="#00E676">
+    <meta name="mobile-web-app-capable" content="yes">
+    
+    <!-- iOS Support -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="جيبك">
+    <link rel="apple-touch-icon" href="./icon-192.png">
 </head>
 <body>
 
@@ -1919,73 +1918,14 @@
             }
         });
 
-        // 🚀 PWA Setup: تسجيل الـ Service Worker 
+        // تسجيل الـ Service Worker للـ PWA
         if ('serviceWorker' in navigator) {
-            window.addEventListener('load', async () => {
-                try {
-                    const reg = await navigator.serviceWorker.register('/sw.js');
-                    console.log('SW: شغال ومسيطر يا ريس! النطاق:', reg.scope);
-                } catch (error) {
-                    console.error('SW: حصل مشكلة في التشغيل:', error);
-                }
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js')
+                    .then(reg => console.log('Service Worker متسجل وزي الفل:', reg.scope))
+                    .catch(err => console.error('فيه مشكلة في تسجيل الـ Service Worker:', err));
             });
         }
-
-        // 🎨 توليد الأيقونات بالـ Canvas برمجياً لكل المقاسات (للايفون والمتصفح)
-        const generatePWAIcons = () => {
-            const sizes = [72, 96, 128, 144, 152, 192, 384, 512];
-            const canvas = document.createElement('canvas');
-            const ctx = canvas.getContext('2d');
-            
-            sizes.forEach(size => {
-                canvas.width = size;
-                canvas.height = size;
-                
-                // رسم الخلفية الكحلية
-                ctx.fillStyle = '#0F111A';
-                ctx.beginPath();
-                ctx.roundRect(0, 0, size, size, size * 0.2); 
-                ctx.fill();
-                
-                // حساب مقاسات المحفظة
-                const w = size * 0.6;
-                const h = size * 0.45;
-                const x = (size - w) / 2;
-                const y = (size - h) / 2;
-                
-                // جسم المحفظة الأخضر
-                ctx.fillStyle = '#00E676';
-                ctx.beginPath();
-                ctx.roundRect(x, y, w, h, size * 0.05);
-                ctx.fill();
-                
-                // جيب المحفظة الداخلي
-                ctx.fillStyle = '#1C1F2E'; 
-                ctx.beginPath();
-                ctx.roundRect(x + w * 0.65, y + h * 0.25, w * 0.35, h * 0.5, size * 0.04);
-                ctx.fill();
-                
-                // قفل المحفظة الدائري
-                ctx.fillStyle = '#00E676';
-                ctx.beginPath();
-                ctx.arc(x + w * 0.825, y + h * 0.5, size * 0.04, 0, Math.PI * 2);
-                ctx.fill();
-
-                const dataURL = canvas.toDataURL('image/png');
-                
-                // تركيب الأيقونات في الـ Head عشان الـ iOS وغيره
-                const link = document.createElement('link');
-                link.rel = 'apple-touch-icon';
-                link.sizes = `${size}x${size}`;
-                link.href = dataURL;
-                document.head.appendChild(link);
-            });
-            console.log('PWA: تم توليد وتركيب أيقونات التطبيق بالـ Canvas بنجاح!');
-        };
-        
-        // تشغيل التوليد بعد ما التطبيق يفتح عشان ميأثرش على سرعة البداية
-        window.addEventListener('load', generatePWAIcons);
-
     </script>
 </body>
 </html>
